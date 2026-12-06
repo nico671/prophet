@@ -1,0 +1,314 @@
+[
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/board/cboard.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/board/cboard.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/board/zobrist.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/board/zobrist.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/constant_attacks.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/constant_attacks.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/constant_moves.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/constant_moves.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/move.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/move.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/move_make.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/move_make.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/movegen.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/movegen.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/sliding_attacks.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/sliding_attacks.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/sliding_moves.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/movegen/sliding_moves.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/perft/perft.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/perft/perft.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/utils/prng.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/utils/prng.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/utils/sha256.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/chess/utils/sha256.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/benchmark.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/benchmark.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/datagen/binpack_writer.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/datagen/binpack_writer.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/datagen/datagen.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/datagen/datagen.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/engine.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/engine.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/evaluate.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/evaluate.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/hceval.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/hceval.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue_features.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue_features.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue_kernels.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/eval/nnue_kernels.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/search/search.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/search/search.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/search/see.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/search/see.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/tt/tt.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/tt/tt.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/uci/uci.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/engine/uci/uci.c"
+    ]
+  },
+  {
+    "directory": "/Users/nicocarbone/dev/prophet-workspace/prophet",
+    "file": "/Users/nicocarbone/dev/prophet-workspace/prophet/src/main.c",
+    "arguments": [
+      "/usr/bin/clang",
+      "-std=c17",
+      "-I",
+      "src",
+      "-c",
+      "/Users/nicocarbone/dev/prophet-workspace/prophet/src/main.c"
+    ]
+  }
+]

@@ -44,9 +44,11 @@ static bool flush(BinpackWriter* writer)
     return true;
 }
 
-static int piece_nibble(const CBoard* board, Square square, Color color, PieceType piece)
+static int piece_nibble(const CBoard* board, Square square, Color color,
+                        PieceType piece)
 {
-    if (piece == PAWN && board->ep_square != NO_SQUARE && square % 8 == board->ep_square % 8
+    if (piece == PAWN && board->ep_square != NO_SQUARE
+        && square % 8 == board->ep_square % 8
         && ((square / 8 == 3 && board->side_to_move == BLACK)
             || (square / 8 == 4 && board->side_to_move == WHITE))) {
         return 12;
@@ -57,7 +59,8 @@ static int piece_nibble(const CBoard* board, Square square, Color color, PieceTy
                  || (square == H1 && U8_CHECK_BIT(board->castling_rights, 3))))
             || (color == BLACK
                 && ((square == A8 && U8_CHECK_BIT(board->castling_rights, 0))
-                    || (square == H8 && U8_CHECK_BIT(board->castling_rights, 1)))))) {
+                    || (square == H8
+                        && U8_CHECK_BIT(board->castling_rights, 1)))))) {
         return color == WHITE ? 13 : 14;
     }
     if (piece == KING) {
@@ -79,7 +82,9 @@ static bool pack_position(unsigned char out[24], const CBoard* board)
             continue;
         }
         PieceType piece = cboard_get_piece_at_square(board, square);
-        Color color     = bitboard_is_bit_set(board->occupancy_bbs[WHITE], square) ? WHITE : BLACK;
+        Color color = bitboard_is_bit_set(board->occupancy_bbs[WHITE], square)
+            ? WHITE
+            : BLACK;
         if (piece == NO_PIECE || index >= 32) {
             return false;
         }
@@ -103,20 +108,22 @@ static bool pack_move(unsigned char out[2], Move move)
         format_type = 1;
     } else if (type == CASTLE) {
         format_type = 2;
-        to          = to > from ? (from == E1 ? H1 : H8) : (from == E1 ? A1 : A8);
+        to = to > from ? (from == E1 ? H1 : H8) : (from == E1 ? A1 : A8);
     } else if (type == EN_PASSANT) {
         format_type = 3;
     } else if (type != NORMAL) {
         return false;
     }
-    unsigned promotion = type == PROMO ? (unsigned)move_get_promotion_piecetype(move) - KNIGHT : 0;
+    unsigned promotion = type == PROMO
+        ? (unsigned)move_get_promotion_piecetype(move) - KNIGHT
+        : 0;
     if (from >= NO_SQUARE || to >= NO_SQUARE || promotion > 3) {
         return false;
     }
-    uint16_t packed
-        = (uint16_t)((format_type << 14) | ((unsigned)from << 8) | ((unsigned)to << 2) | promotion);
-    out[0] = (unsigned char)(packed >> 8);
-    out[1] = (unsigned char)packed;
+    uint16_t packed = (uint16_t)((format_type << 14) | ((unsigned)from << 8)
+                                 | ((unsigned)to << 2) | promotion);
+    out[0]          = (unsigned char)(packed >> 8);
+    out[1]          = (unsigned char)packed;
     return true;
 }
 
@@ -135,10 +142,11 @@ bool binpack_open(BinpackWriter* writer, const char* path)
     return true;
 }
 
-bool binpack_append(BinpackWriter* writer, const CBoard* board, Move move, int score, int ply,
-                    double result)
+bool binpack_append(BinpackWriter* writer, const CBoard* board, Move move,
+                    int score, int ply, double result)
 {
-    if (!writer->file || !board || score < INT16_MIN || score > INT16_MAX || ply < 0 || ply > 0x3fff
+    if (!writer->file || !board || score < INT16_MIN || score > INT16_MAX
+        || ply < 0 || ply > 0x3fff
         || (result != 0.0 && result != 0.5 && result != 1.0)) {
         return false;
     }

@@ -62,36 +62,46 @@ typedef enum DrawStatus {
 } DrawStatus;
 
 static int piece_value(PieceType piece);
-static TimeLimits compute_time_limits(SearchLimits search_limits, Color side_to_move);
+static TimeLimits compute_time_limits(SearchLimits search_limits,
+                                      Color side_to_move);
 static bool should_stop_search(SearchContext* ctx);
-static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, int alpha, int beta,
-                                 Move* prev_best_move);
-static int search_root_moves(SearchContext* ctx, CBoard* board, int depth, Move* prev_best_move,
-                             RootMove* root_moves);
-static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int beta, Color color,
-                   int ply);
-static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int ply);
+static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth,
+                                 int alpha, int beta, Move* prev_best_move);
+static int search_root_moves(SearchContext* ctx, CBoard* board, int depth,
+                             Move* prev_best_move, RootMove* root_moves);
+static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
+                   int beta, Color color, int ply);
+static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta,
+                      int ply);
 static void score_moves(SearchContext* ctx, CBoard* board, MoveList* move_list,
                         ScoredMove* scored_moves, Move tt_move, int ply);
 static void pick_next_best_move(ScoredMove* scored_moves, int start, int count);
 static void clear_search_heuristics(SearchContext* ctx);
 static void age_history(SearchContext* ctx);
-static void adjust_history(SearchContext* ctx, Color side, Move move, int delta);
+static void adjust_history(SearchContext* ctx, Color side, Move move,
+                           int delta);
 static int compare_root_moves(const void* left, const void* right);
-static bool move_allowed_by_search_moves(Move move, const MoveList* search_moves);
-static void print_pv_info(int depth, int multipv, int score, long long nodes, long long elapsed,
-                          long long nps, const Move* pv_line, int pv_length);
-static DrawStatus draw_status(const SearchContext* ctx, const CBoard* board, int ply);
-static bool automatic_draw_ends_search(const SearchContext* ctx, const CBoard* board, int ply);
+static bool move_allowed_by_search_moves(Move move,
+                                         const MoveList* search_moves);
+static void print_pv_info(int depth, int multipv, int score, long long nodes,
+                          long long elapsed, long long nps, const Move* pv_line,
+                          int pv_length);
+static DrawStatus draw_status(const SearchContext* ctx, const CBoard* board,
+                              int ply);
+static bool automatic_draw_ends_search(const SearchContext* ctx,
+                                       const CBoard* board, int ply);
 static bool is_checkmate(const CBoard* board);
-static Move first_allowed_move(const SearchContext* ctx, const MoveList* move_list);
+static Move first_allowed_move(const SearchContext* ctx,
+                               const MoveList* move_list);
 static bool update_child_accumulator(SearchContext* ctx, const CBoard* child,
                                      const MoveChanges* changes, int child_ply);
-static int evaluate_node(const SearchContext* ctx, const CBoard* board, int ply);
+static int evaluate_node(const SearchContext* ctx, const CBoard* board,
+                         int ply);
 
 static int evaluate_node(const SearchContext* ctx, const CBoard* board, int ply)
 {
-    return evaluate_cboard(board, ctx->nnue_enabled ? &ctx->accumulators[ply] : NULL);
+    return evaluate_cboard(board,
+                           ctx->nnue_enabled ? &ctx->accumulators[ply] : NULL);
 }
 
 static bool update_child_accumulator(SearchContext* ctx, const CBoard* child,
@@ -101,7 +111,8 @@ static bool update_child_accumulator(SearchContext* ctx, const CBoard* child,
         return true;
     }
     return child_ply < MAX_PLY
-        && nnue_update_accumulator(child, changes, &ctx->accumulators[child_ply - 1],
+        && nnue_update_accumulator(child, changes,
+                                   &ctx->accumulators[child_ply - 1],
                                    &ctx->accumulators[child_ply]);
 }
 
@@ -118,7 +129,8 @@ static int repetition_count(const SearchContext* ctx, uint64_t key, int ply)
     return count;
 }
 
-static DrawStatus draw_status(const SearchContext* ctx, const CBoard* board, int ply)
+static DrawStatus draw_status(const SearchContext* ctx, const CBoard* board,
+                              int ply)
 {
     if (ctx->null_move_depth != 0) {
         return DRAW_NONE;
@@ -146,15 +158,19 @@ static bool is_checkmate(const CBoard* board)
     return legal_moves.count == 0;
 }
 
-static bool automatic_draw_ends_search(const SearchContext* ctx, const CBoard* board, int ply)
+static bool automatic_draw_ends_search(const SearchContext* ctx,
+                                       const CBoard* board, int ply)
 {
-    return draw_status(ctx, board, ply) == DRAW_AUTOMATIC && !is_checkmate(board);
+    return draw_status(ctx, board, ply) == DRAW_AUTOMATIC
+        && !is_checkmate(board);
 }
 
-static Move first_allowed_move(const SearchContext* ctx, const MoveList* move_list)
+static Move first_allowed_move(const SearchContext* ctx,
+                               const MoveList* move_list)
 {
     for (int i = 0; i < move_list->count; i++) {
-        if (move_allowed_by_search_moves(move_list->moves[i], &ctx->limits.search_moves)) {
+        if (move_allowed_by_search_moves(move_list->moves[i],
+                                         &ctx->limits.search_moves)) {
             return move_list->moves[i];
         }
     }
@@ -185,7 +201,8 @@ static inline bool is_valid_square_index(Square square)
     return idx >= 0 && idx < 64;
 }
 
-static int* history_entry(SearchContext* ctx, Color side, Square from, Square to)
+static int* history_entry(SearchContext* ctx, Color side, Square from,
+                          Square to)
 {
     if (side != WHITE && side != BLACK) {
         return NULL;
@@ -285,7 +302,8 @@ static long long now_ms(void)
     return (long long)ts.tv_sec * 1000LL + (long long)ts.tv_nsec / 1000000LL;
 }
 
-static bool move_allowed_by_search_moves(Move move, const MoveList* search_moves)
+static bool move_allowed_by_search_moves(Move move,
+                                         const MoveList* search_moves)
 {
     if (search_moves->count <= 0) {
         return true;
@@ -385,7 +403,8 @@ void search_handle_ponder_hit(SearchControl* control, const SearchInput* input)
  * Returns {-1, -1} when running in infinite/ponder mode without time
  * controls.
  */
-static TimeLimits compute_time_limits(SearchLimits search_limits, Color side_to_move)
+static TimeLimits compute_time_limits(SearchLimits search_limits,
+                                      Color side_to_move)
 {
     TimeLimits limits = { .soft_limit_ms = -1, .hard_limit_ms = -1 };
 
@@ -396,16 +415,18 @@ static TimeLimits compute_time_limits(SearchLimits search_limits, Color side_to_
         return limits;
     }
 
-    int time_remaining_ms = (side_to_move == WHITE) ? search_limits.time_for_white_ms
-                                                    : search_limits.time_for_black_ms;
+    int time_remaining_ms = (side_to_move == WHITE)
+        ? search_limits.time_for_white_ms
+        : search_limits.time_for_black_ms;
     // if infinite search return -1 for both limits, default value to
     // ignore time checks
     if (search_limits.infinite_search || time_remaining_ms == 0) {
         return limits;
     }
 
-    int increment_ms = (side_to_move == WHITE) ? search_limits.increment_for_white_ms
-                                               : search_limits.increment_for_black_ms;
+    int increment_ms = (side_to_move == WHITE)
+        ? search_limits.increment_for_white_ms
+        : search_limits.increment_for_black_ms;
     int moves_to_go  = search_limits.moves_until_next_time_control > 0
         ? search_limits.moves_until_next_time_control
         : 50;
@@ -423,8 +444,8 @@ static TimeLimits compute_time_limits(SearchLimits search_limits, Color side_to_
 
     // soft limit, trying to spend fraction of remaining time plus
     // some of the increment (curr .5 of increment)
-    long long soft_limit_ms
-        = (long long)(safe_remaining / moves_to_go) + (long long)(increment_ms / 2);
+    long long soft_limit_ms = (long long)(safe_remaining / moves_to_go)
+        + (long long)(increment_ms / 2);
 
     // hard limit, never spend more than abt 1/3 of remaining time on
     // single move
@@ -493,8 +514,8 @@ static void unmake_null_move(CBoard* board, NullMoveUndo undo)
  * Applies move ordering, iterates legal root moves, and updates the
  * TT with the best score found at this depth.
  */
-static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, int alpha, int beta,
-                                 Move* prev_best_move)
+static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth,
+                                 int alpha, int beta, Move* prev_best_move)
 {
     MoveList move_list;
     init_move_list(&move_list);
@@ -514,8 +535,9 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, i
     // check if prev best move is valid / legal in this position, if
     // so prioritize it if not fall back to probing the TT for a move
     // to prioritize
-    Move tt_move              = MOVE_NONE;
-    bool found_prev_best_move = move_get_from_square(*prev_best_move) != NO_SQUARE
+    Move tt_move = MOVE_NONE;
+    bool found_prev_best_move
+        = move_get_from_square(*prev_best_move) != NO_SQUARE
         && move_allowed_by_search_moves(*prev_best_move, &move_list);
     if (found_prev_best_move) {
         tt_move = *prev_best_move;
@@ -540,8 +562,8 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, i
     if (claimable_draw && alpha < 0) {
         alpha = 0;
     }
-    int best_score                      = claimable_draw ? 0 : -MATE_SCORE;
-    Move best_move                      = create_move(NO_SQUARE, NO_SQUARE, 0, 0);
+    int best_score = claimable_draw ? 0 : -MATE_SCORE;
+    Move best_move = create_move(NO_SQUARE, NO_SQUARE, 0, 0);
     bool has_searched_at_least_one_move = false;
     for (int i = 0; i < move_list.count; i++) {
         if (should_stop_search(ctx)) {
@@ -558,7 +580,8 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, i
         }
 
         MoveChanges changes;
-        UndoInfo undo_info = make_move(board, move, ctx->nnue_enabled ? &changes : NULL);
+        UndoInfo undo_info
+            = make_move(board, move, ctx->nnue_enabled ? &changes : NULL);
         if (!update_child_accumulator(ctx, board, &changes, 1)) {
             unmake_move(board, move, undo_info);
             return -MATE_SCORE;
@@ -566,11 +589,14 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, i
         ctx->path_keys[0] = board->zobrist_key;
         int eval;
         if (!has_searched_at_least_one_move) {
-            eval = -negamax(ctx, board, depth - 1, -beta, -alpha, board->side_to_move, 1);
+            eval = -negamax(ctx, board, depth - 1, -beta, -alpha,
+                            board->side_to_move, 1);
         } else {
-            eval = -negamax(ctx, board, depth - 1, -alpha - 1, -alpha, board->side_to_move, 1);
+            eval = -negamax(ctx, board, depth - 1, -alpha - 1, -alpha,
+                            board->side_to_move, 1);
             if (eval > alpha && eval < beta) {
-                eval = -negamax(ctx, board, depth - 1, -beta, -alpha, board->side_to_move, 1);
+                eval = -negamax(ctx, board, depth - 1, -beta, -alpha,
+                                board->side_to_move, 1);
             }
         }
         unmake_move(board, move, undo_info);
@@ -605,7 +631,8 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth, i
             } else if (best_score >= beta) {
                 bound = TT_CUT;
             }
-            store_tt(board->zobrist_key, depth, to_tt_score(best_score, 0), bound, best_move);
+            store_tt(board->zobrist_key, depth, to_tt_score(best_score, 0),
+                     bound, best_move);
         }
         *prev_best_move = best_move;
     }
@@ -624,10 +651,11 @@ static int compare_root_moves(const void* left, const void* right)
 }
 
 /**
- * @brief Search every allowed root move with a full window and rank the results.
+ * @brief Search every allowed root move with a full window and rank the
+ * results.
  */
-static int search_root_moves(SearchContext* ctx, CBoard* board, int depth, Move* prev_best_move,
-                             RootMove* root_moves)
+static int search_root_moves(SearchContext* ctx, CBoard* board, int depth,
+                             Move* prev_best_move, RootMove* root_moves)
 {
     MoveList move_list;
     init_move_list(&move_list);
@@ -650,8 +678,9 @@ static int search_root_moves(SearchContext* ctx, CBoard* board, int depth, Move*
         return 1;
     }
 
-    Move tt_move              = MOVE_NONE;
-    bool found_prev_best_move = move_get_from_square(*prev_best_move) != NO_SQUARE
+    Move tt_move = MOVE_NONE;
+    bool found_prev_best_move
+        = move_get_from_square(*prev_best_move) != NO_SQUARE
         && move_allowed_by_search_moves(*prev_best_move, &move_list);
     if (found_prev_best_move) {
         tt_move = *prev_best_move;
@@ -678,21 +707,23 @@ static int search_root_moves(SearchContext* ctx, CBoard* board, int depth, Move*
         }
 
         MoveChanges changes;
-        UndoInfo undo_info = make_move(board, move, ctx->nnue_enabled ? &changes : NULL);
+        UndoInfo undo_info
+            = make_move(board, move, ctx->nnue_enabled ? &changes : NULL);
         if (!update_child_accumulator(ctx, board, &changes, 1)) {
             unmake_move(board, move, undo_info);
             return 0;
         }
         ctx->path_keys[0] = board->zobrist_key;
-        int score
-            = -negamax(ctx, board, depth - 1, -MATE_SCORE, MATE_SCORE, board->side_to_move, 1);
+        int score = -negamax(ctx, board, depth - 1, -MATE_SCORE, MATE_SCORE,
+                             board->side_to_move, 1);
         unmake_move(board, move, undo_info);
 
         if (should_stop_search(ctx)) {
             return 0;
         }
 
-        root_moves[root_move_count++] = (RootMove) { .move = move, .score = score };
+        root_moves[root_move_count++]
+            = (RootMove) { .move = move, .score = score };
     }
 
     if (root_move_count == 0) {
@@ -700,15 +731,17 @@ static int search_root_moves(SearchContext* ctx, CBoard* board, int depth, Move*
         return 0;
     }
 
-    qsort(root_moves, (size_t)root_move_count, sizeof(*root_moves), compare_root_moves);
-    store_tt(board->zobrist_key, depth, to_tt_score(root_moves[0].score, 0), TT_PV,
-             root_moves[0].move);
+    qsort(root_moves, (size_t)root_move_count, sizeof(*root_moves),
+          compare_root_moves);
+    store_tt(board->zobrist_key, depth, to_tt_score(root_moves[0].score, 0),
+             TT_PV, root_moves[0].move);
     *prev_best_move = root_moves[0].move;
     return root_move_count;
 }
 
-static void print_pv_info(int depth, int multipv, int score, long long nodes, long long elapsed,
-                          long long nps, const Move* pv_line, int pv_length)
+static void print_pv_info(int depth, int multipv, int score, long long nodes,
+                          long long elapsed, long long nps, const Move* pv_line,
+                          int pv_length)
 {
     char pv_string[2048] = "";
     size_t used          = 0;
@@ -716,8 +749,8 @@ static void print_pv_info(int depth, int multipv, int score, long long nodes, lo
         char move_str[6];
         move_to_uci_string(pv_line[i], move_str);
 
-        int written = snprintf(pv_string + used, sizeof(pv_string) - used, "%s%s",
-                               i == 0 ? "" : " ", move_str);
+        int written = snprintf(pv_string + used, sizeof(pv_string) - used,
+                               "%s%s", i == 0 ? "" : " ", move_str);
         if (written < 0 || (size_t)written >= sizeof(pv_string) - used) {
             break;
         }
@@ -727,11 +760,13 @@ static void print_pv_info(int depth, int multipv, int score, long long nodes, lo
     if (is_mate_score(score)) {
         int mate_moves = (MATE_SCORE - abs(score) + 1) / 2;
         mate_moves     = score >= 0 ? mate_moves : -mate_moves;
-        printf("info depth %d multipv %d score mate %d nodes %lld time %lld nps %lld pv %s\n",
+        printf("info depth %d multipv %d score mate %d nodes %lld time %lld "
+               "nps %lld pv %s\n",
                depth, multipv, mate_moves, nodes, elapsed, nps, pv_string);
     } else {
-        printf("info depth %d multipv %d score cp %d nodes %lld time %lld nps %lld pv %s\n", depth,
-               multipv, score, nodes, elapsed, nps, pv_string);
+        printf("info depth %d multipv %d score cp %d nodes %lld time %lld nps "
+               "%lld pv %s\n",
+               depth, multipv, score, nodes, elapsed, nps, pv_string);
     }
 }
 
@@ -754,7 +789,8 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
     ctx.nnue_enabled      = evaluate_uses_nnue();
     if (ctx.nnue_enabled) {
         ctx.accumulators = calloc(MAX_PLY, sizeof(*ctx.accumulators));
-        if (!ctx.accumulators || !nnue_refresh_accumulator(&ctx.board, &ctx.accumulators[0])) {
+        if (!ctx.accumulators
+            || !nnue_refresh_accumulator(&ctx.board, &ctx.accumulators[0])) {
             free(ctx.accumulators);
             result.completed = false;
             return result;
@@ -819,28 +855,31 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
         int depth_score          = best_score;
         if (ctx.limits.multipv > 1) {
             Move depth_best_move = best_move;
-            root_move_count
-                = search_root_moves(&ctx, &ctx.board, current_depth, &depth_best_move, root_moves);
-            completed_iteration = !should_stop_search(&ctx) && root_move_count > 0;
+            root_move_count = search_root_moves(&ctx, &ctx.board, current_depth,
+                                                &depth_best_move, root_moves);
+            completed_iteration
+                = !should_stop_search(&ctx) && root_move_count > 0;
         } else {
-            bool use_aspiration
-                = current_depth >= ROOT_ASPIRATION_START_DEPTH && !is_mate_score(best_score);
+            bool use_aspiration = current_depth >= ROOT_ASPIRATION_START_DEPTH
+                && !is_mate_score(best_score);
             int aspiration_window = ROOT_ASPIRATION_INITIAL_WINDOW;
 
             while (!should_stop_search(&ctx)) {
-                bool full_window = !use_aspiration || aspiration_window >= MATE_SCORE;
-                int alpha        = -MATE_SCORE;
-                int beta         = MATE_SCORE;
+                bool full_window
+                    = !use_aspiration || aspiration_window >= MATE_SCORE;
+                int alpha = -MATE_SCORE;
+                int beta  = MATE_SCORE;
                 if (!full_window) {
                     int64_t lower = (int64_t)best_score - aspiration_window;
                     int64_t upper = (int64_t)best_score + aspiration_window;
-                    alpha         = lower < -MATE_SCORE ? -MATE_SCORE : (int)lower;
-                    beta          = upper > MATE_SCORE ? MATE_SCORE : (int)upper;
+                    alpha = lower < -MATE_SCORE ? -MATE_SCORE : (int)lower;
+                    beta  = upper > MATE_SCORE ? MATE_SCORE : (int)upper;
                 }
 
                 Move depth_best_move = best_move;
-                int score   = search_root_best_move(&ctx, &ctx.board, current_depth, alpha, beta,
-                                                    &depth_best_move);
+                int score
+                    = search_root_best_move(&ctx, &ctx.board, current_depth,
+                                            alpha, beta, &depth_best_move);
                 depth_score = score;
                 if (should_stop_search(&ctx)) {
                     break;
@@ -849,7 +888,8 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
                 bool score_inside_window = score > alpha && score < beta;
                 if (full_window || score_inside_window) {
                     if (move_get_from_square(depth_best_move) != NO_SQUARE) {
-                        root_moves[0]   = (RootMove) { .move = depth_best_move, .score = score };
+                        root_moves[0]   = (RootMove) { .move  = depth_best_move,
+                                                       .score = score };
                         root_move_count = 1;
                     }
                     // A terminal root has no move to report, but its score is
@@ -888,22 +928,27 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
         long long nodes   = ctx.node_count;
         long long nps     = elapsed > 0 ? (nodes * 1000LL) / elapsed : nodes;
 
-        int report_count
-            = root_move_count < ctx.limits.multipv ? root_move_count : ctx.limits.multipv;
+        int report_count  = root_move_count < ctx.limits.multipv
+            ? root_move_count
+            : ctx.limits.multipv;
         if (!input->suppress_uci_output) {
             if (root_move_count == 0) {
-                print_pv_info(current_depth, 1, best_score, nodes, elapsed, nps, NULL, 0);
+                print_pv_info(current_depth, 1, best_score, nodes, elapsed, nps,
+                              NULL, 0);
             }
             for (int rank = 0; rank < report_count; rank++) {
                 Move pv_line[MAX_LEGAL_MOVES];
-                int pv_limit    = current_depth < MAX_LEGAL_MOVES ? current_depth : MAX_LEGAL_MOVES;
+                int pv_limit    = current_depth < MAX_LEGAL_MOVES
+                    ? current_depth
+                    : MAX_LEGAL_MOVES;
                 pv_line[0]      = root_moves[rank].move;
 
                 CBoard pv_board = ctx.board;
                 make_move(&pv_board, pv_line[0], NULL);
-                int pv_length = 1 + extract_pv_line(&pv_board, pv_line + 1, pv_limit - 1);
-                print_pv_info(current_depth, rank + 1, root_moves[rank].score, nodes, elapsed, nps,
-                              pv_line, pv_length);
+                int pv_length
+                    = 1 + extract_pv_line(&pv_board, pv_line + 1, pv_limit - 1);
+                print_pv_info(current_depth, rank + 1, root_moves[rank].score,
+                              nodes, elapsed, nps, pv_line, pv_length);
             }
         }
         if (!input->suppress_uci_output) {
@@ -932,7 +977,8 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
             }
 
             // Early Abort Optimization
-            if (time_limits.hard_limit_ms > 0 && elapsed > (time_limits.hard_limit_ms * 0.6)) {
+            if (time_limits.hard_limit_ms > 0
+                && elapsed > (time_limits.hard_limit_ms * 0.6)) {
                 break;
             }
         }
@@ -941,7 +987,8 @@ SearchResult search_run(const SearchInput* input, SearchControl* control)
         //  check
         previous_best_move = best_move;
 
-        if (!atomic_load(&control->pondering) && ctx.limits.search_for_mate_in_n_moves > 0
+        if (!atomic_load(&control->pondering)
+            && ctx.limits.search_for_mate_in_n_moves > 0
             && is_mate_score(best_score)) {
             int mate_moves = (MATE_SCORE - abs(best_score) + 1) / 2;
             if (mate_moves <= ctx.limits.search_for_mate_in_n_moves) {
@@ -984,9 +1031,11 @@ static void score_moves(SearchContext* ctx, CBoard* board, MoveList* move_list,
         scored_moves[i].move = curr_move;
         if (tt_move != MOVE_NONE && curr_move == tt_move) {
             score = TT_MOVE_SCORE;
-        } else if (move_is_capture(board, curr_move) || move_is_promotion(curr_move)) {
-            PieceType captured_piecetype = captured_piece_for_move(board, curr_move);
-            int see                      = see_capture(board, curr_move);
+        } else if (move_is_capture(board, curr_move)
+                   || move_is_promotion(curr_move)) {
+            PieceType captured_piecetype
+                = captured_piece_for_move(board, curr_move);
+            int see = see_capture(board, curr_move);
             if (see >= 0) {
                 score = GOOD_CAPTURE_BASE_SCORE + see;
             } else {
@@ -1015,8 +1064,8 @@ static void pick_next_best_move(ScoredMove* scored_moves, int start, int count)
     for (int i = start; i < count; i++) {
         bool better_score = scored_moves[i].score > scored_moves[start].score;
         bool equal_score  = scored_moves[i].score == scored_moves[start].score;
-        bool better_secondary
-            = scored_moves[i].secondary_score > scored_moves[start].secondary_score;
+        bool better_secondary = scored_moves[i].secondary_score
+            > scored_moves[start].secondary_score;
         if (better_score || (equal_score && better_secondary)) {
             // Swap
             ScoredMove temp     = scored_moves[start];
@@ -1032,7 +1081,8 @@ static void pick_next_best_move(ScoredMove* scored_moves, int start, int count)
  * Searches captures/promotions (and evasions if in check) to mitigate
  * the horizon effect.
  */
-static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int ply)
+static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta,
+                      int ply)
 {
     ctx->node_count++;
 
@@ -1078,8 +1128,8 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
     if (!king_in_check) {
         if (stand_pat >= beta) {
             if (!should_stop_search(ctx)) {
-                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(stand_pat, ply), TT_CUT,
-                         MOVE_NONE);
+                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH,
+                         to_tt_score(stand_pat, ply), TT_CUT, MOVE_NONE);
             }
             return stand_pat;
         }
@@ -1100,14 +1150,14 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
         if (king_in_check) {
             int mate_score = -MATE_SCORE + ply;
             if (!should_stop_search(ctx)) {
-                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(mate_score, ply), TT_PV,
-                         MOVE_NONE);
+                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH,
+                         to_tt_score(mate_score, ply), TT_PV, MOVE_NONE);
             }
             return mate_score;
         }
         if (!should_stop_search(ctx)) {
-            store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(stand_pat, ply), TT_PV,
-                     MOVE_NONE);
+            store_tt(node->zobrist_key, TT_QSEARCH_DEPTH,
+                     to_tt_score(stand_pat, ply), TT_PV, MOVE_NONE);
         }
         return stand_pat;
     }
@@ -1132,14 +1182,17 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
             optimistic_gain = piece_value(captured_piece_for_move(node, move));
             if (move_is_promotion(move)) {
                 optimistic_gain
-                    += piece_value(move_get_promotion_piecetype(move)) - piece_value(PAWN);
+                    += piece_value(move_get_promotion_piecetype(move))
+                    - piece_value(PAWN);
             }
         }
 
-        bool prune_capture = !king_in_check && capture && !move_is_promotion(move)
+        bool prune_capture = !king_in_check && capture
+            && !move_is_promotion(move)
             && see_capture(node, move) < -HC_PAWN_VALUE;
         MoveChanges changes;
-        UndoInfo undo_info = make_move(node, move, ctx->nnue_enabled ? &changes : NULL);
+        UndoInfo undo_info
+            = make_move(node, move, ctx->nnue_enabled ? &changes : NULL);
         bool gives_check = is_king_in_check(node, node->side_to_move);
         if (prune_capture && !gives_check) {
             unmake_move(node, move, undo_info);
@@ -1173,7 +1226,8 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
         }
         if (eval >= beta) {
             if (!should_stop_search(ctx)) {
-                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(eval, ply), TT_CUT, move);
+                store_tt(node->zobrist_key, TT_QSEARCH_DEPTH,
+                         to_tt_score(eval, ply), TT_CUT, move);
             }
             return eval;
         }
@@ -1184,7 +1238,8 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
 
     if (!should_stop_search(ctx)) {
         TTBound bound = alpha <= original_alpha ? TT_ALL : TT_PV;
-        store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(alpha, ply), bound, best_move);
+        store_tt(node->zobrist_key, TT_QSEARCH_DEPTH, to_tt_score(alpha, ply),
+                 bound, best_move);
     }
     return alpha;
 }
@@ -1192,8 +1247,8 @@ static int quiescence(SearchContext* ctx, CBoard* node, int alpha, int beta, int
 /**
  * @brief Alpha-beta negamax with TT, null-move pruning, and PVS/LMR.
  */
-static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int beta, Color color,
-                   int ply)
+static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
+                   int beta, Color color, int ply)
 {
     ctx->node_count++;
 
@@ -1238,7 +1293,8 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
     }
 
     // Null-move pruning (skip in check or near-mate windows)
-    if (!king_in_check && depth >= 3 && !is_mate_score(alpha) && !is_mate_score(beta)) {
+    if (!king_in_check && depth >= 3 && !is_mate_score(alpha)
+        && !is_mate_score(beta)) {
         int reduction               = 2 + (depth >= 6 ? 1 : 0);
         NullMoveUndo null_undo_info = make_null_move(node);
         if (ctx->nnue_enabled) {
@@ -1246,8 +1302,8 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
         }
         Color next_side = color_opposite(side);
         ctx->null_move_depth++;
-        int null_score
-            = -negamax(ctx, node, depth - 1 - reduction, -beta, -beta + 1, next_side, ply + 1);
+        int null_score = -negamax(ctx, node, depth - 1 - reduction, -beta,
+                                  -beta + 1, next_side, ply + 1);
         ctx->null_move_depth--;
         unmake_null_move(node, null_undo_info);
 
@@ -1272,7 +1328,7 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
             break;
         }
         pick_next_best_move(scored_moves, i, move_list.count);
-        Move move  = scored_moves[i].move;
+        Move move = scored_moves[i].move;
 
         if (move_is_castling(move) && !is_castling_path_safe(node, move)) {
             continue;
@@ -1282,7 +1338,8 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
 
         // Make the move
         MoveChanges changes;
-        UndoInfo undo_info = make_move(node, move, ctx->nnue_enabled ? &changes : NULL);
+        UndoInfo undo_info
+            = make_move(node, move, ctx->nnue_enabled ? &changes : NULL);
 
         if (is_king_in_check(node, side)) {
             unmake_move(node, move, undo_info);
@@ -1301,22 +1358,25 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
 
         if (num_legal_moves_searched == 1) {
             // keep scoring in terms of player whose turn it is with -negamax
-            eval = -negamax(ctx, node, depth - 1, -beta, -alpha, next_side, ply + 1);
+            eval = -negamax(ctx, node, depth - 1, -beta, -alpha, next_side,
+                            ply + 1);
         } else {
-            int reduced_depth = depth - 1;
-            bool can_reduce_depth
-                = depth >= 3 && num_legal_moves_searched >= 4 && !king_in_check && quiet;
+            int reduced_depth     = depth - 1;
+            bool can_reduce_depth = depth >= 3 && num_legal_moves_searched >= 4
+                && !king_in_check && quiet;
             if (can_reduce_depth) {
                 reduced_depth = depth - 2;
             }
 
             // PVS scout search with null window (\alpha , \alpha + 1)
-            eval = -negamax(ctx, node, reduced_depth, -alpha - 1, -alpha, next_side, ply + 1);
+            eval = -negamax(ctx, node, reduced_depth, -alpha - 1, -alpha,
+                            next_side, ply + 1);
 
             // Re-search if scout failed high (score > alpha), search
             // with full window
             if (eval > alpha) {
-                eval = -negamax(ctx, node, depth - 1, -beta, -alpha, next_side, ply + 1);
+                eval = -negamax(ctx, node, depth - 1, -beta, -alpha, next_side,
+                                ply + 1);
             }
         }
 
@@ -1361,6 +1421,7 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha, int b
     } else if (max_eval >= beta) {
         bound = TT_CUT;
     }
-    store_tt(node->zobrist_key, depth, to_tt_score(max_eval, ply), bound, best_move_at_node);
+    store_tt(node->zobrist_key, depth, to_tt_score(max_eval, ply), bound,
+             best_move_at_node);
     return max_eval;
 }

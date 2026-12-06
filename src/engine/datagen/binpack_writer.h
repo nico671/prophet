@@ -16,8 +16,8 @@ typedef struct {
 } BinpackWriter;
 
 bool binpack_open(BinpackWriter* writer, const char* path);
-bool binpack_append(BinpackWriter* writer, const CBoard* board, Move move, int score, int ply,
-                    double result);
+bool binpack_append(BinpackWriter* writer, const CBoard* board, Move move,
+                    int score, int ply, double result);
 bool binpack_close(BinpackWriter* writer);
 
 #endif // PROPHET_BINPACK_WRITER_H

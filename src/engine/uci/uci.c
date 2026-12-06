@@ -65,10 +65,12 @@ static bool next_token(const char** command, char* out, size_t out_size)
  */
 static bool is_go_keyword(const char* token)
 {
-    return !strcmp(token, "searchmoves") || !strcmp(token, "ponder") || !strcmp(token, "wtime")
-        || !strcmp(token, "btime") || !strcmp(token, "winc") || !strcmp(token, "binc")
-        || !strcmp(token, "movestogo") || !strcmp(token, "depth") || !strcmp(token, "nodes")
-        || !strcmp(token, "mate") || !strcmp(token, "movetime") || !strcmp(token, "infinite");
+    return !strcmp(token, "searchmoves") || !strcmp(token, "ponder")
+        || !strcmp(token, "wtime") || !strcmp(token, "btime")
+        || !strcmp(token, "winc") || !strcmp(token, "binc")
+        || !strcmp(token, "movestogo") || !strcmp(token, "depth")
+        || !strcmp(token, "nodes") || !strcmp(token, "mate")
+        || !strcmp(token, "movetime") || !strcmp(token, "infinite");
 }
 
 /**
@@ -112,7 +114,8 @@ static void handle_set_option_command(const char* command)
 
     if (!strcmp(option, "Hash")) {
         char value[64];
-        if (!next_token(&command, token, sizeof(token)) || strcmp(token, "value")
+        if (!next_token(&command, token, sizeof(token))
+            || strcmp(token, "value")
             || !next_token(&command, value, sizeof(value))) {
             printf("info string setoption Hash requires a value\n");
             fflush(stdout);
@@ -142,7 +145,8 @@ static void handle_set_option_command(const char* command)
 
     if (!strcmp(option, "MultiPV")) {
         char value[64];
-        if (!next_token(&command, token, sizeof(token)) || strcmp(token, "value")
+        if (!next_token(&command, token, sizeof(token))
+            || strcmp(token, "value")
             || !next_token(&command, value, sizeof(value))) {
             printf("info string setoption MultiPV requires a value\n");
             fflush(stdout);
@@ -175,7 +179,8 @@ static void handle_set_option_command(const char* command)
 
     if (!strcmp(option, "UseNNUE")) {
         char value[16];
-        if (!next_token(&command, token, sizeof(token)) || strcmp(token, "value")
+        if (!next_token(&command, token, sizeof(token))
+            || strcmp(token, "value")
             || !next_token(&command, value, sizeof(value))
             || (strcmp(value, "true") && strcmp(value, "false"))) {
             printf("info string setoption UseNNUE requires true or false\n");
@@ -183,8 +188,10 @@ static void handle_set_option_command(const char* command)
             return;
         }
         char error[128] = "";
-        if (!engine_set_use_nnue(!strcmp(value, "true"), error, sizeof(error))) {
-            printf("info string %s\n", error[0] ? error : "failed to set UseNNUE");
+        if (!engine_set_use_nnue(!strcmp(value, "true"), error,
+                                 sizeof(error))) {
+            printf("info string %s\n",
+                   error[0] ? error : "failed to set UseNNUE");
             fflush(stdout);
             return;
         }
@@ -194,7 +201,8 @@ static void handle_set_option_command(const char* command)
     }
 
     if (!strcmp(option, "EvalFile")) {
-        if (!next_token(&command, token, sizeof(token)) || strcmp(token, "value")) {
+        if (!next_token(&command, token, sizeof(token))
+            || strcmp(token, "value")) {
             printf("info string setoption EvalFile requires a path\n");
             fflush(stdout);
             return;
@@ -207,7 +215,8 @@ static void handle_set_option_command(const char* command)
         }
         char error[128] = "";
         if (!engine_set_eval_file(command, error, sizeof(error))) {
-            printf("info string EvalFile error: %s\n", error[0] ? error : "load failed");
+            printf("info string EvalFile error: %s\n",
+                   error[0] ? error : "load failed");
             fflush(stdout);
             return;
         }
@@ -315,12 +324,14 @@ void handle_go_command(const char* command)
 
                 char error_buf[128] = "";
                 Move move           = have_current_board
-                    ? move_from_uci_string(&current_board, moveToken, error_buf, sizeof(error_buf))
+                    ? move_from_uci_string(&current_board, moveToken, error_buf,
+                                           sizeof(error_buf))
                     : MOVE_NONE;
 
                 if (move != MOVE_NONE) {
                     if (go_cmd.search_moves.count < 256) {
-                        go_cmd.search_moves.moves[go_cmd.search_moves.count++] = move;
+                        go_cmd.search_moves.moves[go_cmd.search_moves.count++]
+                            = move;
                     }
                 } else if (engine_is_debug_mode()) {
                     printf("info string Invalid move in go "
@@ -341,7 +352,8 @@ void handle_go_command(const char* command)
         } else if (!strcmp(token, "binc")) {
             parse_next_int_token(&command, &go_cmd.increment_for_black_ms);
         } else if (!strcmp(token, "movestogo")) {
-            parse_next_int_token(&command, &go_cmd.moves_until_next_time_control);
+            parse_next_int_token(&command,
+                                 &go_cmd.moves_until_next_time_control);
         } else if (!strcmp(token, "depth")) {
             parse_next_int_token(&command, &go_cmd.depth_limit);
         } else if (!strcmp(token, "nodes")) {
@@ -370,10 +382,12 @@ void handle_go_command(const char* command)
         printf("  time_for_black_ms: %d\n", go_cmd.time_for_black_ms);
         printf("  increment_for_white_ms: %d\n", go_cmd.increment_for_white_ms);
         printf("  increment_for_black_ms: %d\n", go_cmd.increment_for_black_ms);
-        printf("  moves_until_next_time_control: %d\n", go_cmd.moves_until_next_time_control);
+        printf("  moves_until_next_time_control: %d\n",
+               go_cmd.moves_until_next_time_control);
         printf("  depth_limit: %d\n", go_cmd.depth_limit);
         printf("  node_limit: %d\n", go_cmd.node_limit);
-        printf("  search_for_mate_in_n_moves: %d\n", go_cmd.search_for_mate_in_n_moves);
+        printf("  search_for_mate_in_n_moves: %d\n",
+               go_cmd.search_for_mate_in_n_moves);
         printf("  time_limit_ms: %d\n", go_cmd.time_limit_ms);
         printf("  multipv: %d\n", go_cmd.multipv);
         printf("  search_moves count: %d\n", go_cmd.search_moves.count);
@@ -381,7 +395,8 @@ void handle_go_command(const char* command)
 
     char error_buf[128] = "";
     if (!engine_start_search(&go_cmd, error_buf, sizeof(error_buf))) {
-        printf("info string %s\n", error_buf[0] ? error_buf : "failed to start search");
+        printf("info string %s\n",
+               error_buf[0] ? error_buf : "failed to start search");
         fflush(stdout);
     }
 }
@@ -437,7 +452,8 @@ static void handle_perft_command(const char* command)
         double elapsed = (double)(end - start) / CLOCKS_PER_SEC;
         double nps     = elapsed > 0 ? nodes / elapsed : 0;
 
-        printf("perft depth %d nodes %" PRIu64 " nps %.0f time %.3f\n", depth, nodes, nps, elapsed);
+        printf("perft depth %d nodes %" PRIu64 " nps %.0f time %.3f\n", depth,
+               nodes, nps, elapsed);
         fflush(stdout);
     }
 }
@@ -459,8 +475,10 @@ static void handle_bench_command(const char* command)
         long parsed          = strtol(cursor, &end_ptr, 10);
         const char* trailing = end_ptr;
         skip_whitespace(&trailing);
-        if (errno == ERANGE || end_ptr == cursor || parsed < 1 || parsed > 64 || *trailing) {
-            printf("info string Usage: bench [depth], where depth is in [1, 64]\n");
+        if (errno == ERANGE || end_ptr == cursor || parsed < 1 || parsed > 64
+            || *trailing) {
+            printf("info string Usage: bench [depth], where depth is in [1, "
+                   "64]\n");
             fflush(stdout);
             return;
         }
@@ -470,14 +488,17 @@ static void handle_bench_command(const char* command)
     EngineBenchmarkResult result;
     char error_buf[128] = "";
     if (!engine_run_benchmark(depth, &result, error_buf, sizeof(error_buf))) {
-        printf("info string %s\n", error_buf[0] ? error_buf : "Benchmark failed");
+        printf("info string %s\n",
+               error_buf[0] ? error_buf : "Benchmark failed");
         fflush(stdout);
         return;
     }
 
-    uint64_t nps
-        = result.elapsed_ms > 0 ? (result.nodes * 1000ULL) / (uint64_t)result.elapsed_ms : 0;
-    printf("info string bench positions %zu depth %d\n", result.positions, depth);
+    uint64_t nps = result.elapsed_ms > 0
+        ? (result.nodes * 1000ULL) / (uint64_t)result.elapsed_ms
+        : 0;
+    printf("info string bench positions %zu depth %d\n", result.positions,
+           depth);
     fflush(stdout);
     printf("info string bench nodes %" PRIu64 "\n", result.nodes);
     fflush(stdout);
@@ -518,8 +539,10 @@ void handle_position_command(const char* command)
         // Find optional " moves " token as a full keyword, not as a
         // set of chars.
         const char* moves_pos = strstr(command, " moves");
-        size_t fen_length     = moves_pos ? (size_t)(moves_pos - command) : strlen(command);
-        while (fen_length > 0 && isspace((unsigned char)command[fen_length - 1])) {
+        size_t fen_length
+            = moves_pos ? (size_t)(moves_pos - command) : strlen(command);
+        while (fen_length > 0
+               && isspace((unsigned char)command[fen_length - 1])) {
             fen_length--;
         }
 
@@ -563,8 +586,10 @@ void handle_position_command(const char* command)
             strncpy(algebraic_move_str, command, move_length);
             algebraic_move_str[move_length] = '\0';
             char error_buf[128]             = "";
-            if (!engine_apply_uci_move(algebraic_move_str, error_buf, sizeof(error_buf))) {
-                printf("info string error: %s, making move %s\n", error_buf, algebraic_move_str);
+            if (!engine_apply_uci_move(algebraic_move_str, error_buf,
+                                       sizeof(error_buf))) {
+                printf("info string error: %s, making move %s\n", error_buf,
+                       algebraic_move_str);
                 fflush(stdout);
             }
             command += move_length;

@@ -74,7 +74,8 @@ void clear_tt(void)
         tt_table[i].score       = 0;
         tt_table[i].depth       = -1;
         tt_table[i].bound       = TT_ALL;
-        tt_table[i].best_move   = create_move(NO_SQUARE, NO_SQUARE, NORMAL, NO_PIECE);
+        tt_table[i].best_move
+            = create_move(NO_SQUARE, NO_SQUARE, NORMAL, NO_PIECE);
     }
 }
 
@@ -86,18 +87,20 @@ void store_tt(uint64_t key, int depth, int score, TTBound bound, Move best_move)
 
     size_t index = key & (tt_size - 1); // Equivalent to key % tt_size when
     // tt_size is a power of 2
-    TTEntry* entry        = &tt_table[index];
+    TTEntry* entry    = &tt_table[index];
 
-    bool key_matches      = entry->zobrist_key == key;
-    bool empty_slot       = entry->zobrist_key == 0;
-    bool old_has_move     = has_stored_move(entry->best_move);
-    bool new_has_move     = has_stored_move(best_move);
-    bool same_depth       = depth == entry->depth;
-    bool exact_tie        = same_depth && bound == TT_PV && entry->bound != TT_PV;
+    bool key_matches  = entry->zobrist_key == key;
+    bool empty_slot   = entry->zobrist_key == 0;
+    bool old_has_move = has_stored_move(entry->best_move);
+    bool new_has_move = has_stored_move(best_move);
+    bool same_depth   = depth == entry->depth;
+    bool exact_tie    = same_depth && bound == TT_PV && entry->bound != TT_PV;
     bool replace_same_key = key_matches && depth > entry->depth;
     replace_same_key      = replace_same_key
-        || (key_matches && same_depth && (bound == TT_PV || entry->bound != TT_PV));
-    bool replace_collision = !key_matches && (depth > entry->depth || exact_tie);
+        || (key_matches && same_depth
+            && (bound == TT_PV || entry->bound != TT_PV));
+    bool replace_collision
+        = !key_matches && (depth > entry->depth || exact_tie);
 
     if (empty_slot || replace_same_key || replace_collision) {
         Move stored_move = new_has_move ? best_move : entry->best_move;

@@ -54,7 +54,8 @@ void print_cboard(CBoard* board)
     printf("En passant square: %d\n", board->ep_square);
     printf("Halfmove clock: %d\n", board->half_move_clock);
     printf("Fullmove number: %d\n", board->full_move_number);
-    printf("Castling rights: %s%s%s%s\n", U8_CHECK_BIT(board->castling_rights, 3) ? "K" : "",
+    printf("Castling rights: %s%s%s%s\n",
+           U8_CHECK_BIT(board->castling_rights, 3) ? "K" : "",
            U8_CHECK_BIT(board->castling_rights, 2) ? "Q" : "",
            U8_CHECK_BIT(board->castling_rights, 1) ? "k" : "",
            U8_CHECK_BIT(board->castling_rights, 0) ? "q" : "");
@@ -65,12 +66,10 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
 {
     *board           = (CBoard) { 0 };
     board->ep_square = NO_SQUARE; // default no en passant
-    for (int sq = 0; sq < 64; ++sq) {
-        board->piece_at_square[sq] = NO_PIECE;
-    }
-    size_t len = strlen(fen_string);
-    int rank   = 7;
-    int file   = 0;
+
+    size_t len       = strlen(fen_string);
+    int rank         = 7;
+    int file         = 0;
     // get piece placement
     for (size_t i = 0; i < len && rank >= 0; i++) {
         char ch = fen_string[i];
@@ -169,7 +168,8 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
         return false;
     }
 
-    board->occupancy_bbs[2] = board->occupancy_bbs[WHITE] | board->occupancy_bbs[BLACK];
+    board->occupancy_bbs[2]
+        = board->occupancy_bbs[WHITE] | board->occupancy_bbs[BLACK];
 
     // now parse remaining fields safely using strtok-like navigation
     const char* p = strchr(fen_string, ' ');
@@ -229,8 +229,6 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
         } else {
             return false; // Invalid en passant square
         }
-    } else {
-        board->ep_square = NO_SQUARE; // no en passant
     }
     // advance to halfmove/fullmove fields
     p = strchr(p, ' ');
@@ -303,7 +301,8 @@ char* cboard_to_fen(CBoard* board)
 
             if (piece_char) {
                 if (rank_empty_count > 0) {
-                    p += snprintf(p, 128 - (size_t)(p - fen_string), "%d", rank_empty_count);
+                    p += snprintf(p, 128 - (size_t)(p - fen_string), "%d",
+                                  rank_empty_count);
                     rank_empty_count = 0;
                 }
                 *p++ = piece_char;
@@ -313,7 +312,8 @@ char* cboard_to_fen(CBoard* board)
         }
 
         if (rank_empty_count > 0) {
-            p += snprintf(p, 128 - (size_t)(p - fen_string), "%d", rank_empty_count);
+            p += snprintf(p, 128 - (size_t)(p - fen_string), "%d",
+                          rank_empty_count);
         }
 
         if (rank > 0) {
@@ -362,8 +362,8 @@ char* cboard_to_fen(CBoard* board)
     *p++ = ' ';
 
     // halfmove clock and fullmove number
-    p += snprintf(p, 128 - (size_t)(p - fen_string), "%u %u", board->half_move_clock,
-                  board->full_move_number);
+    p += snprintf(p, 128 - (size_t)(p - fen_string), "%u %u",
+                  board->half_move_clock, board->full_move_number);
 
     *p = '\0';
     return fen_string;

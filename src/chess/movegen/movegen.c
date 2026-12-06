@@ -10,8 +10,9 @@
 
 #include <stdbool.h>
 
-void gen_all_pseudolegal_moves(CBoard* board,
-                               MoveList* moveList) // TODO: refactor movegen to have less reused
+void gen_all_pseudolegal_moves(
+    CBoard* board,
+    MoveList* moveList) // TODO: refactor movegen to have less reused
 // code everywhere, all individual piece gen
 // is abt the same minus pawns and kings
 {
@@ -51,7 +52,8 @@ void generate_capture_moves(CBoard* board, MoveList* out)
     }
 }
 
-static bool is_square_attacked(CBoard* board, Square square, Color attacker_color)
+static bool is_square_attacked(CBoard* board, Square square,
+                               Color attacker_color)
 {
     // Check for pawn attacks
     // We need to check if pawns of attacker_color can attack this
@@ -59,7 +61,8 @@ static bool is_square_attacked(CBoard* board, Square square, Color attacker_colo
     // check squares diagonally downward So we use the OPPOSITE
     // color's attack pattern (FLIPPED, like in
     // gen_all_pseudolegal_ep_pawn_moves)
-    Bitboard pawnAttacks   = get_pawn_attack_bitboard(square, color_opposite(attacker_color));
+    Bitboard pawnAttacks
+        = get_pawn_attack_bitboard(square, color_opposite(attacker_color));
     Bitboard attackerPawns = board->piece_bbs[attacker_color][PAWN];
     if (pawnAttacks & attackerPawns) {
         return true;
@@ -74,14 +77,16 @@ static bool is_square_attacked(CBoard* board, Square square, Color attacker_colo
 
     Bitboard attackerQueens = board->piece_bbs[attacker_color][QUEEN];
     // Check for bishop/queen attacks
-    Bitboard bishopAttacks   = get_bishop_attack_bitboard(square, board->occupancy_bbs[2]);
+    Bitboard bishopAttacks
+        = get_bishop_attack_bitboard(square, board->occupancy_bbs[2]);
     Bitboard attackerBishops = board->piece_bbs[attacker_color][BISHOP];
     if (bishopAttacks & (attackerBishops | attackerQueens)) {
         return true;
     }
 
     // Check for rook/queen attacks
-    Bitboard rookAttacks   = get_rook_attack_bitboard(square, board->occupancy_bbs[2]);
+    Bitboard rookAttacks
+        = get_rook_attack_bitboard(square, board->occupancy_bbs[2]);
     Bitboard attackerRooks = board->piece_bbs[attacker_color][ROOK];
     if (rookAttacks & (attackerRooks | attackerQueens)) {
         return true;
@@ -115,8 +120,10 @@ bool is_castling_path_safe(CBoard* board, Move move)
         return false;
     }
 
-    bool kingside = move_get_to_square(move) == G1 || move_get_to_square(move) == G8;
-    Square through_square = side == WHITE ? (kingside ? F1 : D1) : (kingside ? F8 : D8);
+    bool kingside
+        = move_get_to_square(move) == G1 || move_get_to_square(move) == G8;
+    Square through_square
+        = side == WHITE ? (kingside ? F1 : D1) : (kingside ? F8 : D8);
     return !is_square_attacked(board, through_square, color_opposite(side));
 }
 

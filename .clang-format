@@ -6,7 +6,7 @@ AllowShortBlocksOnASingleLine: false
 AllowShortFunctionsOnASingleLine: false
 AllowShortIfStatementsOnASingleLine: false
 AllowShortLoopsOnASingleLine: false
-ColumnLimit: 100
+ColumnLimit: 80
 BinPackParameters: true
 BreakAfterReturnType: None
 AllowAllParametersOfDeclarationOnNextLine: true

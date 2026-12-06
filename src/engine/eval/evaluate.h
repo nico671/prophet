@@ -10,7 +10,8 @@ void evaluate_set_use_nnue(bool enabled);
 /** Returns true when evaluation selects NNUE instead of HCE. */
 bool evaluate_uses_nnue(void);
 
-/** Evaluates board with the selected evaluator and an optional NNUE accumulator. */
+/** Evaluates board with the selected evaluator and an optional NNUE
+ * accumulator. */
 int evaluate_cboard(const CBoard* board, const NnueAccumulator* accumulator);
 
 #endif // PROPHET_EVALUATE_H

@@ -55,7 +55,8 @@ static Color state_piece_color_at(const SeeState* state, Square square)
     return WHITE;
 }
 
-static void state_remove_piece(SeeState* state, Square square, Color color, PieceType piece)
+static void state_remove_piece(SeeState* state, Square square, Color color,
+                               PieceType piece)
 {
     Bitboard mask = bitboard_square_mask(square);
     state->piece_bbs[color][piece] &= ~mask;
@@ -63,7 +64,8 @@ static void state_remove_piece(SeeState* state, Square square, Color color, Piec
     state->occupancy_bbs[2] &= ~mask;
 }
 
-static void state_add_piece(SeeState* state, Square square, Color color, PieceType piece)
+static void state_add_piece(SeeState* state, Square square, Color color,
+                            PieceType piece)
 {
     Bitboard mask = bitboard_square_mask(square);
     state->piece_bbs[color][piece] |= mask;
@@ -71,14 +73,17 @@ static void state_add_piece(SeeState* state, Square square, Color color, PieceTy
     state->occupancy_bbs[2] |= mask;
 }
 
-static Bitboard state_attackers_to(const SeeState* state, Square square, Color color)
+static Bitboard state_attackers_to(const SeeState* state, Square square,
+                                   Color color)
 {
     Bitboard attackers = 0;
 
+    attackers |= get_pawn_attack_bitboard(square, color_opposite(color))
+        & state->piece_bbs[color][PAWN];
     attackers
-        |= get_pawn_attack_bitboard(square, color_opposite(color)) & state->piece_bbs[color][PAWN];
-    attackers |= get_knight_attack_bitboard(square) & state->piece_bbs[color][KNIGHT];
-    attackers |= get_king_attack_bitboard(square) & state->piece_bbs[color][KING];
+        |= get_knight_attack_bitboard(square) & state->piece_bbs[color][KNIGHT];
+    attackers
+        |= get_king_attack_bitboard(square) & state->piece_bbs[color][KING];
     attackers |= get_bishop_attack_bitboard(square, state->occupancy_bbs[2])
         & (state->piece_bbs[color][BISHOP] | state->piece_bbs[color][QUEEN]);
     attackers |= get_rook_attack_bitboard(square, state->occupancy_bbs[2])
@@ -98,13 +103,15 @@ static bool state_king_in_check(const SeeState* state, Color color)
     return state_attackers_to(state, king_square, color_opposite(color)) != 0;
 }
 
-static bool state_apply_capture(const SeeState* state, Color color, Square from, Square to,
-                                PieceType promotion, SeeState* result)
+static bool state_apply_capture(const SeeState* state, Color color, Square from,
+                                Square to, PieceType promotion,
+                                SeeState* result)
 {
     *result                = *state;
 
     PieceType moving_piece = state_piece_at(state, from);
-    if (moving_piece == NO_PIECE || state_piece_color_at(state, from) != color) {
+    if (moving_piece == NO_PIECE
+        || state_piece_color_at(state, from) != color) {
         return false;
     }
 
@@ -118,7 +125,8 @@ static bool state_apply_capture(const SeeState* state, Color color, Square from,
     }
 
     state_remove_piece(result, from, color, moving_piece);
-    state_add_piece(result, to, color, promotion == NO_PIECE ? moving_piece : promotion);
+    state_add_piece(result, to, color,
+                    promotion == NO_PIECE ? moving_piece : promotion);
     return true;
 }
 
@@ -127,16 +135,20 @@ static bool is_promotion_square(Color color, Square square)
     return color == WHITE ? square >= A8 : square <= H1;
 }
 
-static int promotion_gain(Color color, PieceType moving_piece, Square to, PieceType promotion)
+static int promotion_gain(Color color, PieceType moving_piece, Square to,
+                          PieceType promotion)
 {
-    if (moving_piece != PAWN || !is_promotion_square(color, to) || promotion == NO_PIECE) {
+    if (moving_piece != PAWN || !is_promotion_square(color, to)
+        || promotion == NO_PIECE) {
         return 0;
     }
     return see_piece_value(promotion) - see_piece_value(PAWN);
 }
 
-static bool find_least_valuable_legal_attacker(const SeeState* state, Square target, Color color,
-                                               Square* from_out, PieceType* piece_out,
+static bool find_least_valuable_legal_attacker(const SeeState* state,
+                                               Square target, Color color,
+                                               Square* from_out,
+                                               PieceType* piece_out,
                                                SeeState* next_state)
 {
     Bitboard attackers = state_attackers_to(state, target, color);
@@ -145,7 +157,8 @@ static bool find_least_valuable_legal_attacker(const SeeState* state, Square tar
         PieceType candidate_piece = NO_PIECE;
 
         for (PieceType piece = PAWN; piece <= KING; piece++) {
-            Bitboard piece_attackers = candidates & state->piece_bbs[color][piece];
+            Bitboard piece_attackers
+                = candidates & state->piece_bbs[color][piece];
             if (piece_attackers) {
                 candidate_piece = piece;
                 candidates      = piece_attackers;
@@ -161,7 +174,8 @@ static bool find_least_valuable_legal_attacker(const SeeState* state, Square tar
             }
 
             SeeState candidate_state;
-            if (!state_apply_capture(state, color, from, target, promotion, &candidate_state)) {
+            if (!state_apply_capture(state, color, from, target, promotion,
+                                     &candidate_state)) {
                 continue;
             }
             if (!state_king_in_check(&candidate_state, color)) {
@@ -209,7 +223,8 @@ int see_capture(const CBoard* board, Move move)
     state.occupancy_bbs[2]   = board->occupancy_bbs[2];
 
     PieceType captured_piece = state_piece_at(&state, target);
-    if (captured_piece != NO_PIECE && state_piece_color_at(&state, target) == board->side_to_move) {
+    if (captured_piece != NO_PIECE
+        && state_piece_color_at(&state, target) == board->side_to_move) {
         return 0;
     }
 
@@ -219,7 +234,9 @@ int see_capture(const CBoard* board, Move move)
         captured_square = (Square)(target + 8 * (2 * board->side_to_move - 1));
     }
 
-    PieceType promotion = move_is_promotion(move) ? move_get_promotion_piecetype(move) : NO_PIECE;
+    PieceType promotion = move_is_promotion(move)
+        ? move_get_promotion_piecetype(move)
+        : NO_PIECE;
     int gain[64]        = { 0 };
     gain[0]             = see_piece_value(captured_piece)
         + promotion_gain(board->side_to_move, moving_piece, target, promotion);
@@ -227,7 +244,8 @@ int see_capture(const CBoard* board, Move move)
     if (captured_piece != NO_PIECE) {
         Color captured_color = color_opposite(board->side_to_move);
         if (state_piece_at(&state, captured_square) == captured_piece) {
-            state_remove_piece(&state, captured_square, captured_color, captured_piece);
+            state_remove_piece(&state, captured_square, captured_color,
+                               captured_piece);
         }
     }
 
@@ -241,8 +259,9 @@ int see_capture(const CBoard* board, Move move)
         Square attacker_from;
         PieceType attacker_piece;
         SeeState next_state;
-        if (!find_least_valuable_legal_attacker(&state, target, side, &attacker_from,
-                                                &attacker_piece, &next_state)) {
+        if (!find_least_valuable_legal_attacker(&state, target, side,
+                                                &attacker_from, &attacker_piece,
+                                                &next_state)) {
             break;
         }
 
@@ -253,15 +272,17 @@ int see_capture(const CBoard* board, Move move)
         }
         int next_depth   = depth + 1;
         gain[next_depth] = see_piece_value(target_piece)
-            + promotion_gain(side, attacker_piece, target, attacker_promotion) - gain[depth];
+            + promotion_gain(side, attacker_piece, target, attacker_promotion)
+            - gain[depth];
         depth = next_depth;
         state = next_state;
         side  = color_opposite(side);
     }
 
     for (int index = depth - 1; index >= 0; index--) {
-        int best_reply = gain[index + 1] > -gain[index] ? gain[index + 1] : -gain[index];
-        gain[index]    = -best_reply;
+        int best_reply
+            = gain[index + 1] > -gain[index] ? gain[index + 1] : -gain[index];
+        gain[index] = -best_reply;
     }
     return gain[0];
 }

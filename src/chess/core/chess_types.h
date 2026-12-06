@@ -22,7 +22,7 @@
  * rank-file mapping used in bitboards.
  *
  */
-typedef enum {
+typedef enum Square {
     A1, // 0
     B1,
     C1,
@@ -100,10 +100,15 @@ typedef enum {
 typedef enum { WHITE = 0, BLACK = 1 } Color;
 
 /**
- * @brief Flips a square vertically (A1 <-> A8).
+ * @brief Flips a square vertically (A1 <-> A8). Reflection across middle of the
+ * board.
  */
 static inline Square square_flip_vertical(Square square)
 {
+    /**
+     * Each square index uses 6 bits with the upper 3 bits used for the rank. 56
+     * = 0b111000 => square ^ 56 flips all 3 rank bits.
+     */
     return (Square)(square ^ 56);
 }
 

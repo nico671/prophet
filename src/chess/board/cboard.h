@@ -55,7 +55,8 @@ typedef struct CBoard {
 // uint8_t for compactness
 #define U8_BIT_MASK(pos) ((uint8_t)(1u << (uint8_t)(pos)))
 #define U8_SET_BIT(var, pos) ((var) = (uint8_t)((var) | U8_BIT_MASK(pos)))
-#define U8_CLEAR_BIT(var, pos) ((var) = (uint8_t)((var) & (uint8_t)~U8_BIT_MASK(pos)))
+#define U8_CLEAR_BIT(var, pos)                                                 \
+    ((var) = (uint8_t)((var) & (uint8_t)~U8_BIT_MASK(pos)))
 #define U8_CHECK_BIT(var, pos) ((uint8_t)(((var) >> (uint8_t)(pos)) & 1u))
 
 /**
@@ -78,13 +79,13 @@ char* cboard_to_fen(CBoard* board);
 /**
  * @brief Returns the piece on a square, or NO_PIECE.
  */
-static inline PieceType cboard_get_piece_at_square(const CBoard* board, Square square)
+static inline PieceType cboard_get_piece_at_square(const CBoard* board,
+                                                   Square square)
 {
     if (!board || square < A1 || square >= NO_SQUARE) {
         return NO_PIECE;
     }
 
-    // Mailbox-backed lookup with occupancy validation.
     if (!bitboard_is_bit_set(board->occupancy_bbs[2], square)) {
         return NO_PIECE;
     }
@@ -100,7 +101,8 @@ static inline PieceType cboard_get_piece_at_square(const CBoard* board, Square s
  * @param color The color of the piece to add.
  * @param piece The type of piece to add.
  */
-static inline void add_piece_to_cboard(CBoard* board, Square square, Color color, PieceType piece)
+static inline void add_piece_to_cboard(CBoard* board, Square square,
+                                       Color color, PieceType piece)
 {
     Bitboard* bb = &board->piece_bbs[color][piece];
     if (!bb || square >= NO_SQUARE) {
@@ -119,8 +121,8 @@ static inline void add_piece_to_cboard(CBoard* board, Square square, Color color
  * @param color The color of the piece to remove.
  * @param piece The type of piece to remove.
  */
-static inline void remove_piece_from_cboard(CBoard* board, Square square, Color color,
-                                            PieceType piece)
+static inline void remove_piece_from_cboard(CBoard* board, Square square,
+                                            Color color, PieceType piece)
 {
     Bitboard* bb = &board->piece_bbs[color][piece];
     if (!bb || square >= NO_SQUARE) {
@@ -140,7 +142,8 @@ static inline void remove_piece_from_cboard(CBoard* board, Square square, Color 
  * @param side The color of the piece being moved.
 
 */
-static inline void move_piece_on_cboard(CBoard* board, Square from, Square to, Color side)
+static inline void move_piece_on_cboard(CBoard* board, Square from, Square to,
+                                        Color side)
 {
     PieceType moving_piece = cboard_get_piece_at_square(board, from);
     if (moving_piece == NO_PIECE) {
@@ -154,7 +157,8 @@ static inline void move_piece_on_cboard(CBoard* board, Square from, Square to, C
 /**
  * @brief Removes and returns the captured piece, or NO_PIECE.
  */
-static inline PieceType cboard_remove_captured_piece(CBoard* board, Square square,
+static inline PieceType cboard_remove_captured_piece(CBoard* board,
+                                                     Square square,
                                                      Color capturing_color)
 {
     Color captured_color     = color_opposite(capturing_color);
@@ -176,7 +180,8 @@ static inline PieceType cboard_remove_captured_piece(CBoard* board, Square squar
  * @param to The square to which the piece will be moved.
  * @param color The color of the piece being moved.
  */
-static inline void cboard_update_occupancies_for_move(CBoard* board, Square from, Square to,
+static inline void cboard_update_occupancies_for_move(CBoard* board,
+                                                      Square from, Square to,
                                                       Color color)
 {
     bitboard_clear_square_bit(&board->occupancy_bbs[color], from);
@@ -192,7 +197,8 @@ static inline void cboard_update_occupancies_for_move(CBoard* board, Square from
  * @param square The square from which the piece will be captured.
  * @param capturedColor The color of the piece being captured.
  */
-static inline void cboard_update_occupancies_for_capture(CBoard* board, Square square,
+static inline void cboard_update_occupancies_for_capture(CBoard* board,
+                                                         Square square,
                                                          Color captured_color)
 {
     bitboard_clear_square_bit(&board->occupancy_bbs[captured_color], square);
@@ -208,7 +214,9 @@ static inline void cboard_update_occupancies_for_capture(CBoard* board, Square s
  * @param to The square to which the pawn will be moved.
  * @param color The color of the piece being moved.
  */
-static inline void cboard_update_occupancies_for_promotion(CBoard* board, Square from, Square to,
+static inline void cboard_update_occupancies_for_promotion(CBoard* board,
+                                                           Square from,
+                                                           Square to,
                                                            Color color)
 {
     cboard_update_occupancies_for_move(board, from, to, color);
@@ -217,16 +225,21 @@ static inline void cboard_update_occupancies_for_promotion(CBoard* board, Square
 /**
  * @brief Updates the occupancy bitboards when castling.
  */
-static inline void cboard_update_occupancies_for_castling(CBoard* board, Square king_from,
-                                                          Square king_to, Square rook_from,
-                                                          Square rook_to, Color color)
+static inline void
+cboard_update_occupancies_for_castling(CBoard* board, Square king_from,
+                                       Square king_to, Square rook_from,
+                                       Square rook_to, Color color)
 {
+
     bitboard_clear_square_bit(&board->occupancy_bbs[color], king_from);
     bitboard_clear_square_bit(&board->occupancy_bbs[color], rook_from);
+
     bitboard_set_square_bit(&board->occupancy_bbs[color], king_to);
     bitboard_set_square_bit(&board->occupancy_bbs[color], rook_to);
+
     bitboard_clear_square_bit(&board->occupancy_bbs[2], king_from);
     bitboard_clear_square_bit(&board->occupancy_bbs[2], rook_from);
+
     bitboard_set_square_bit(&board->occupancy_bbs[2], king_to);
     bitboard_set_square_bit(&board->occupancy_bbs[2], rook_to);
 }
@@ -238,7 +251,8 @@ static inline void cboard_update_occupancies_for_castling(CBoard* board, Square 
  * @param from The square from which the piece will be moved.
  * @param to The square to which the piece will be moved.
  */
-static inline void cboard_update_castling_rights(CBoard* board, Square from, Square to)
+static inline void cboard_update_castling_rights(CBoard* board, Square from,
+                                                 Square to)
 {
     // If king moved, lose all castling
     if (bitboard_is_bit_set(board->piece_bbs[WHITE][KING], to)) {

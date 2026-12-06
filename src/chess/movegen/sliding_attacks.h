@@ -48,7 +48,8 @@ void init_sliding_attacks(void);
 /**
  * @brief Returns rook attacks for a valid square and occupancy.
  */
-static inline Bitboard get_rook_attack_bitboard(Square square, Bitboard occupancy)
+static inline Bitboard get_rook_attack_bitboard(Square square,
+                                                Bitboard occupancy)
 {
     occupancy &= rook_occupancy_maps[square];
     int index = magic_index(occupancy, RMagic[square], RBits[square]);
@@ -58,7 +59,8 @@ static inline Bitboard get_rook_attack_bitboard(Square square, Bitboard occupanc
 /**
  * @brief Returns bishop attacks for a valid square and occupancy.
  */
-static inline Bitboard get_bishop_attack_bitboard(Square square, Bitboard occupancy)
+static inline Bitboard get_bishop_attack_bitboard(Square square,
+                                                  Bitboard occupancy)
 {
     occupancy &= bishop_occupancy_maps[square];
     int index = magic_index(occupancy, BMagic[square], BBits[square]);
@@ -68,7 +70,8 @@ static inline Bitboard get_bishop_attack_bitboard(Square square, Bitboard occupa
 /**
  * @brief Returns queen attacks by combining rook and bishop attacks.
  */
-static inline Bitboard get_queen_attack_bitboard(Square square, Bitboard occupancy)
+static inline Bitboard get_queen_attack_bitboard(Square square,
+                                                 Bitboard occupancy)
 {
     return get_rook_attack_bitboard(square, occupancy)
         | get_bishop_attack_bitboard(square, occupancy);

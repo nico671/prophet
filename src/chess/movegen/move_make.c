@@ -10,29 +10,35 @@
 #include <stddef.h>
 #include <stdio.h>
 
-static inline void record_removed(MoveChanges* changes, Color color, PieceType piece, Square square)
+static inline void record_removed(MoveChanges* changes, Color color,
+                                  PieceType piece, Square square)
 {
     if (changes) {
         assert(changes->removed_count < 2);
-        changes->removed[changes->removed_count++] = (PieceChange){ color, piece, square };
+        changes->removed[changes->removed_count++]
+            = (PieceChange) { color, piece, square };
     }
 }
 
-static inline void record_added(MoveChanges* changes, Color color, PieceType piece, Square square)
+static inline void record_added(MoveChanges* changes, Color color,
+                                PieceType piece, Square square)
 {
     if (changes) {
         assert(changes->added_count < 2);
-        changes->added[changes->added_count++] = (PieceChange){ color, piece, square };
+        changes->added[changes->added_count++]
+            = (PieceChange) { color, piece, square };
     }
 }
 
 // Helper to save undo info
-static UndoInfo save_undo_info(CBoard* board, PieceType captured_piecetype, Move move)
+static UndoInfo save_undo_info(CBoard* board, PieceType captured_piecetype,
+                               Move move)
 {
-    UndoInfo undo_info           = { 0 };
-    undo_info.captured_piecetype = captured_piecetype;
-    undo_info.captured_square
-        = (captured_piecetype != NO_PIECE) ? move_get_to_square(move) : NO_SQUARE;
+    UndoInfo undo_info                 = { 0 };
+    undo_info.captured_piecetype       = captured_piecetype;
+    undo_info.captured_square          = (captured_piecetype != NO_PIECE)
+        ? move_get_to_square(move)
+        : NO_SQUARE;
     undo_info.previous_ep_square       = board->ep_square;
     undo_info.previous_halfmove_clock  = board->half_move_clock;
     undo_info.previous_castling_rights = board->castling_rights;
@@ -76,7 +82,8 @@ static inline void update_game_state(CBoard* board, Square to, bool is_capture)
     }
 }
 
-static inline UndoInfo make_quiet_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_quiet_move(CBoard* board, Move move,
+                                       MoveChanges* changes)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -90,7 +97,8 @@ static inline UndoInfo make_quiet_move(CBoard* board, Move move, MoveChanges* ch
     moving_piecetype           = cboard_get_piece_at_square(board, from);
 
     // Update zobrist: remove piece from 'from' square
-    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype, board->side_to_move, from);
+    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype,
+                         board->side_to_move, from);
 
     // Remove old EP square from hash if any
     zobrist_toggle_ep(&board->zobrist_key, board, board->ep_square);
@@ -108,10 +116,12 @@ static inline UndoInfo make_quiet_move(CBoard* board, Move move, MoveChanges* ch
     cboard_update_occupancies_for_move(board, from, to, board->side_to_move);
 
     // Update zobrist: add piece to 'to' square
-    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype, board->side_to_move, to);
+    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype,
+                         board->side_to_move, to);
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     update_game_state(board, to, false);
 
@@ -122,7 +132,8 @@ static inline UndoInfo make_quiet_move(CBoard* board, Move move, MoveChanges* ch
     return undo_info;
 }
 
-static inline UndoInfo make_capture_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_capture_move(CBoard* board, Move move,
+                                         MoveChanges* changes)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -132,20 +143,24 @@ static inline UndoInfo make_capture_move(CBoard* board, Move move, MoveChanges* 
     moving_piecetype           = cboard_get_piece_at_square(board, from);
 
     // Remove captured_piecetype piece first
-    PieceType captured_piecetype = cboard_remove_captured_piece(board, to, board->side_to_move);
-    record_removed(changes, color_opposite(board->side_to_move), captured_piecetype, to);
+    PieceType captured_piecetype
+        = cboard_remove_captured_piece(board, to, board->side_to_move);
+    record_removed(changes, color_opposite(board->side_to_move),
+                   captured_piecetype, to);
 
     // Save undo info
-    UndoInfo undo_info             = save_undo_info(board, captured_piecetype, move);
+    UndoInfo undo_info = save_undo_info(board, captured_piecetype, move);
     undo_info.previous_zobrist_key = board->zobrist_key;
 
     // Update zobrist: remove moving piece from 'from' square
-    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype, board->side_to_move, from);
+    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype,
+                         board->side_to_move, from);
 
     // Update zobrist: remove captured_piecetype piece from 'to'
     // square
     Color captured_color = color_opposite(board->side_to_move);
-    zobrist_toggle_piece(&board->zobrist_key, captured_piecetype, captured_color, to);
+    zobrist_toggle_piece(&board->zobrist_key, captured_piecetype,
+                         captured_color, to);
 
     // Remove old EP square from hash if any
     zobrist_toggle_ep(&board->zobrist_key, board, board->ep_square);
@@ -167,10 +182,12 @@ static inline UndoInfo make_capture_move(CBoard* board, Move move, MoveChanges* 
     cboard_update_occupancies_for_move(board, from, to, board->side_to_move);
 
     // Update zobrist: add moving piece to 'to' square
-    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype, board->side_to_move, to);
+    zobrist_toggle_piece(&board->zobrist_key, moving_piecetype,
+                         board->side_to_move, to);
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     update_game_state(board, to, true);
 
@@ -180,7 +197,8 @@ static inline UndoInfo make_capture_move(CBoard* board, Move move, MoveChanges* 
     return undo_info;
 }
 
-static inline UndoInfo make_double_pawn_push_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_double_pawn_push_move(CBoard* board, Move move,
+                                                  MoveChanges* changes)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -192,7 +210,8 @@ static inline UndoInfo make_double_pawn_push_move(CBoard* board, Move move, Move
     // Calculate en passant square BEFORE switching sides
     // EP square is the square the pawn skipped over
     // TODO: find a way to do this without ternary
-    Square ep_square = to + (board->side_to_move ? 8 : -8); // to + 8 for white, to - 8 for black
+    Square ep_square = to
+        + (board->side_to_move ? 8 : -8); // to + 8 for white, to - 8 for black
     // operator, branching is the devil
 
     // Update zobrist: remove pawn from 'from' square
@@ -217,7 +236,8 @@ static inline UndoInfo make_double_pawn_push_move(CBoard* board, Move move, Move
     zobrist_toggle_piece(&board->zobrist_key, PAWN, board->side_to_move, to);
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     update_game_state(board, to,
                       false); // This switches sideToMove and clears ep_square
@@ -234,7 +254,8 @@ static inline UndoInfo make_double_pawn_push_move(CBoard* board, Move move, Move
     return undo_info;
 }
 
-static inline UndoInfo make_ep_capture_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_ep_capture_move(CBoard* board, Move move,
+                                            MoveChanges* changes)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -250,7 +271,8 @@ static inline UndoInfo make_ep_capture_move(CBoard* board, Move move, MoveChange
 
     // Update zobrist: remove captured_piecetype pawn from its square
     Color captured_color = color_opposite(board->side_to_move);
-    zobrist_toggle_piece(&board->zobrist_key, PAWN, captured_color, captured_pawn_square);
+    zobrist_toggle_piece(&board->zobrist_key, PAWN, captured_color,
+                         captured_pawn_square);
 
     // Remove old EP square from hash
     zobrist_toggle_ep(&board->zobrist_key, board, board->ep_square);
@@ -260,10 +282,12 @@ static inline UndoInfo make_ep_capture_move(CBoard* board, Move move, MoveChange
 
     // Remove the captured_piecetype pawn
     record_removed(changes, captured_color, PAWN, captured_pawn_square);
-    cboard_remove_captured_piece(board, captured_pawn_square, board->side_to_move);
+    cboard_remove_captured_piece(board, captured_pawn_square,
+                                 board->side_to_move);
 
     // Update occupancies for capture (remove captured_piecetype pawn)
-    cboard_update_occupancies_for_capture(board, captured_pawn_square, captured_color);
+    cboard_update_occupancies_for_capture(board, captured_pawn_square,
+                                          captured_color);
 
     // Move the capturing pawn
     record_removed(changes, board->side_to_move, PAWN, from);
@@ -278,7 +302,8 @@ static inline UndoInfo make_ep_capture_move(CBoard* board, Move move, MoveChange
     zobrist_toggle_piece(&board->zobrist_key, PAWN, board->side_to_move, to);
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     update_game_state(board, to, true);
 
@@ -288,7 +313,8 @@ static inline UndoInfo make_ep_capture_move(CBoard* board, Move move, MoveChange
     return undo_info;
 }
 
-static inline UndoInfo make_promotion_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_promotion_move(CBoard* board, Move move,
+                                           MoveChanges* changes)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -296,23 +322,27 @@ static inline UndoInfo make_promotion_move(CBoard* board, Move move, MoveChanges
     // Determine if it's a promotion capture
     bool is_promotion_capture;
     if (board->side_to_move == WHITE) {
-        is_promotion_capture = bitboard_is_bit_set(board->occupancy_bbs[BLACK], to);
+        is_promotion_capture
+            = bitboard_is_bit_set(board->occupancy_bbs[BLACK], to);
     } else {
-        is_promotion_capture = bitboard_is_bit_set(board->occupancy_bbs[WHITE], to);
+        is_promotion_capture
+            = bitboard_is_bit_set(board->occupancy_bbs[WHITE], to);
     }
 
     // If capture, remove the captured_piecetype piece first and save its type
     PieceType captured_piecetype = NO_PIECE;
     if (is_promotion_capture) {
-        captured_piecetype = cboard_remove_captured_piece(board, to, board->side_to_move);
-        record_removed(changes, color_opposite(board->side_to_move), captured_piecetype, to);
+        captured_piecetype
+            = cboard_remove_captured_piece(board, to, board->side_to_move);
+        record_removed(changes, color_opposite(board->side_to_move),
+                       captured_piecetype, to);
         // Update occupancies for capture
         Color captured_color = color_opposite(board->side_to_move);
         cboard_update_occupancies_for_capture(board, to, captured_color);
     }
 
     // Save undo info before making changes
-    UndoInfo undo_info             = save_undo_info(board, captured_piecetype, move);
+    UndoInfo undo_info = save_undo_info(board, captured_piecetype, move);
     undo_info.previous_zobrist_key = board->zobrist_key;
 
     // Get the promotion piece type
@@ -325,7 +355,8 @@ static inline UndoInfo make_promotion_move(CBoard* board, Move move, MoveChanges
     // from 'to' square
     if (is_promotion_capture && captured_piecetype != NO_PIECE) {
         Color captured_color = color_opposite(board->side_to_move);
-        zobrist_toggle_piece(&board->zobrist_key, captured_piecetype, captured_color, to);
+        zobrist_toggle_piece(&board->zobrist_key, captured_piecetype,
+                             captured_color, to);
     }
 
     // Remove old EP square from hash
@@ -341,14 +372,17 @@ static inline UndoInfo make_promotion_move(CBoard* board, Move move, MoveChanges
     add_piece_to_cboard(board, to, board->side_to_move, promotion_piecetype);
 
     // Update zobrist: add promoted piece to 'to' square
-    zobrist_toggle_piece(&board->zobrist_key, promotion_piecetype, board->side_to_move, to);
+    zobrist_toggle_piece(&board->zobrist_key, promotion_piecetype,
+                         board->side_to_move, to);
 
     // Update board state
     cboard_update_castling_rights(board, from, to);
-    cboard_update_occupancies_for_promotion(board, from, to, board->side_to_move);
+    cboard_update_occupancies_for_promotion(board, from, to,
+                                            board->side_to_move);
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     update_game_state(board, to, is_promotion_capture);
 
@@ -358,7 +392,8 @@ static inline UndoInfo make_promotion_move(CBoard* board, Move move, MoveChanges
     return undo_info;
 }
 
-static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges* changes)
+static inline UndoInfo make_castling_move(CBoard* board, Move move,
+                                          MoveChanges* changes)
 {
     Square to   = move_get_to_square(move);
     Square from = move_get_from_square(move);
@@ -388,7 +423,8 @@ static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges*
             record_added(changes, WHITE, ROOK, F1);
             move_piece_on_cboard(board, H1, F1, WHITE);
             // Update occupancies incrementally
-            cboard_update_occupancies_for_castling(board, E1, G1, H1, F1, WHITE);
+            cboard_update_occupancies_for_castling(board, E1, G1, H1, F1,
+                                                   WHITE);
 
             // Update zobrist: add pieces to new squares
             zobrist_toggle_piece(&board->zobrist_key, KING, WHITE, G1);
@@ -407,7 +443,8 @@ static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges*
             record_added(changes, WHITE, ROOK, D1);
             move_piece_on_cboard(board, A1, D1, WHITE);
             // Update occupancies incrementally
-            cboard_update_occupancies_for_castling(board, E1, C1, A1, D1, WHITE);
+            cboard_update_occupancies_for_castling(board, E1, C1, A1, D1,
+                                                   WHITE);
 
             // Update zobrist: add pieces to new squares
             zobrist_toggle_piece(&board->zobrist_key, KING, WHITE, C1);
@@ -427,7 +464,8 @@ static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges*
             record_added(changes, BLACK, ROOK, F8);
             move_piece_on_cboard(board, H8, F8, BLACK);
             // Update occupancies incrementally
-            cboard_update_occupancies_for_castling(board, E8, G8, H8, F8, BLACK);
+            cboard_update_occupancies_for_castling(board, E8, G8, H8, F8,
+                                                   BLACK);
 
             // Update zobrist: add pieces to new squares
             zobrist_toggle_piece(&board->zobrist_key, KING, BLACK, G8);
@@ -445,7 +483,8 @@ static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges*
             record_added(changes, BLACK, ROOK, D8);
             move_piece_on_cboard(board, A8, D8, BLACK);
             // Update occupancies incrementally
-            cboard_update_occupancies_for_castling(board, E8, C8, A8, D8, BLACK);
+            cboard_update_occupancies_for_castling(board, E8, C8, A8, D8,
+                                                   BLACK);
             // Update zobrist: add pieces to new squares
             zobrist_toggle_piece(&board->zobrist_key, KING, BLACK, C8);
             zobrist_toggle_piece(&board->zobrist_key, ROOK, BLACK, D8);
@@ -462,7 +501,8 @@ static inline UndoInfo make_castling_move(CBoard* board, Move move, MoveChanges*
     }
 
     // Update zobrist for castling rights change
-    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights, board->castling_rights);
+    zobrist_toggle_castling(&board->zobrist_key, previous_castling_rights,
+                            board->castling_rights);
 
     // Update board state (occupancies already updated above)
     update_game_state(board, to, false);
@@ -477,7 +517,7 @@ UndoInfo make_move(CBoard* board, Move move, MoveChanges* changes)
 {
     if (changes) {
         changes->removed_count = 0;
-        changes->added_count = 0;
+        changes->added_count   = 0;
     }
     // extract flag
     Square from                = move_get_from_square(move);
@@ -485,27 +525,19 @@ UndoInfo make_move(CBoard* board, Move move, MoveChanges* changes)
     PieceType moving_piecetype = cboard_get_piece_at_square(board, from);
 
     if (move_is_castling(move)) {
-        if (board->side_to_move == WHITE) {
-            if (to == G1) {
-                return make_castling_move(board, move, changes); // Kingside castle
-            } else {
-                return make_castling_move(board, move, changes); // Queenside castle
-            }
-        } else {
-            if (to == G8) {
-                return make_castling_move(board, move, changes); // Kingside castle
-            } else {
-                return make_castling_move(board, move, changes); // Queenside castle
-            }
-        }
+        return make_castling_move(board, move, changes);
+
     } else if (move_is_enpassant(move)) {
         // since ep flag is set if en passant is possible, we need to
         // verify that the move is actually an en passant capture
         // (should not happen if move generation is correct)
-        Square captured_pawn_square
-            = to + (8 * (2 * board->side_to_move - 1)); // to - 8 for white, to + 8 for black
+        Square captured_pawn_square = to
+            + (8
+               * (2 * board->side_to_move
+                  - 1)); // to - 8 for white, to + 8 for black
         if (cboard_get_piece_at_square(board, to) != NO_PIECE
-            || cboard_get_piece_at_square(board, captured_pawn_square) != PAWN) {
+            || cboard_get_piece_at_square(board, captured_pawn_square)
+                != PAWN) {
             // Invalid en passant move, treat as quiet move (should
             // not happen if move generation is correct)
             return make_quiet_move(board, move, changes);
@@ -542,7 +574,8 @@ UndoInfo make_move(CBoard* board, Move move, MoveChanges* changes)
     return (UndoInfo) { 0 }; // Should never reach here
 }
 
-static inline void unmake_promotion_move(CBoard* board, Move move, UndoInfo undo_info)
+static inline void unmake_promotion_move(CBoard* board, Move move,
+                                         UndoInfo undo_info)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -551,13 +584,15 @@ static inline void unmake_promotion_move(CBoard* board, Move move, UndoInfo undo
     bool is_promotion_capture     = (undo_info.captured_piecetype != NO_PIECE);
     cboard_update_occupancies_for_move(board, to, from, board->side_to_move);
     // Replace promoted piece with pawn
-    remove_piece_from_cboard(board, to, board->side_to_move, promotion_piecetype);
+    remove_piece_from_cboard(board, to, board->side_to_move,
+                             promotion_piecetype);
     add_piece_to_cboard(board, from, board->side_to_move, PAWN);
 
     // If promotion capture, restore captured_piecetype piece
     if (is_promotion_capture && undo_info.captured_piecetype != NO_PIECE) {
         Color opponent_color = color_opposite(board->side_to_move);
-        add_piece_to_cboard(board, to, opponent_color, undo_info.captured_piecetype);
+        add_piece_to_cboard(board, to, opponent_color,
+                            undo_info.captured_piecetype);
         if (opponent_color == WHITE) {
             bitboard_set_square_bit(&board->occupancy_bbs[WHITE], to);
         } else {
@@ -567,7 +602,8 @@ static inline void unmake_promotion_move(CBoard* board, Move move, UndoInfo undo
     }
 }
 
-static inline void unmake_en_passant_move(CBoard* board, Move move, UndoInfo undo_info)
+static inline void unmake_en_passant_move(CBoard* board, Move move,
+                                          UndoInfo undo_info)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -578,7 +614,8 @@ static inline void unmake_en_passant_move(CBoard* board, Move move, UndoInfo und
         // treating as quiet unmake\n"); Move piece back from
         // destination to source
         move_piece_on_cboard(board, to, from, board->side_to_move);
-        cboard_update_occupancies_for_move(board, to, from, board->side_to_move);
+        cboard_update_occupancies_for_move(board, to, from,
+                                           board->side_to_move);
         return;
     }
     // Unmake en passant
@@ -590,7 +627,8 @@ static inline void unmake_en_passant_move(CBoard* board, Move move, UndoInfo und
 
     Color opponent_color        = color_opposite(board->side_to_move);
     add_piece_to_cboard(board, captured_pawn_square, opponent_color, PAWN);
-    bitboard_set_square_bit(&board->occupancy_bbs[opponent_color], captured_pawn_square);
+    bitboard_set_square_bit(&board->occupancy_bbs[opponent_color],
+                            captured_pawn_square);
     bitboard_set_square_bit(&board->occupancy_bbs[2], captured_pawn_square);
 }
 
@@ -603,29 +641,34 @@ static inline void unmake_castling_move(CBoard* board, Move move)
             // Move king back from g1 to e1 and rook from f1 to h1
             move_piece_on_cboard(board, G1, E1, WHITE);
             move_piece_on_cboard(board, F1, H1, WHITE);
-            cboard_update_occupancies_for_castling(board, G1, E1, F1, H1, WHITE);
+            cboard_update_occupancies_for_castling(board, G1, E1, F1, H1,
+                                                   WHITE);
         } else {
             // Move king back from c1 to e1 and rook from d1 to a1
             move_piece_on_cboard(board, C1, E1, WHITE);
             move_piece_on_cboard(board, D1, A1, WHITE);
-            cboard_update_occupancies_for_castling(board, C1, E1, D1, A1, WHITE);
+            cboard_update_occupancies_for_castling(board, C1, E1, D1, A1,
+                                                   WHITE);
         }
     } else {
         if (move_get_to_square(move) == G8) {
             // Move king back from g8 to e8 and rook from f8 to h8
             move_piece_on_cboard(board, G8, E8, BLACK);
             move_piece_on_cboard(board, F8, H8, BLACK);
-            cboard_update_occupancies_for_castling(board, G8, E8, F8, H8, BLACK);
+            cboard_update_occupancies_for_castling(board, G8, E8, F8, H8,
+                                                   BLACK);
         } else {
             // Move king back from c8 to e8 and rook from d8 to a8
             move_piece_on_cboard(board, C8, E8, BLACK);
             move_piece_on_cboard(board, D8, A8, BLACK);
-            cboard_update_occupancies_for_castling(board, C8, E8, D8, A8, BLACK);
+            cboard_update_occupancies_for_castling(board, C8, E8, D8, A8,
+                                                   BLACK);
         }
     }
 }
 
-static inline void unmake_regular_move(CBoard* board, Move move, UndoInfo undo_info)
+static inline void unmake_regular_move(CBoard* board, Move move,
+                                       UndoInfo undo_info)
 {
     Square from = move_get_from_square(move);
     Square to   = move_get_to_square(move);
@@ -635,9 +678,11 @@ static inline void unmake_regular_move(CBoard* board, Move move, UndoInfo undo_i
     cboard_update_occupancies_for_move(board, to, from, board->side_to_move);
 
     // If it was a capture, restore the captured_piecetype piece
-    if (undo_info.captured_square != NO_SQUARE && undo_info.captured_piecetype != NO_PIECE) {
+    if (undo_info.captured_square != NO_SQUARE
+        && undo_info.captured_piecetype != NO_PIECE) {
         Color opponent_color = color_opposite(board->side_to_move);
-        add_piece_to_cboard(board, to, opponent_color, undo_info.captured_piecetype);
+        add_piece_to_cboard(board, to, opponent_color,
+                            undo_info.captured_piecetype);
         bitboard_set_square_bit(&board->occupancy_bbs[opponent_color], to);
         bitboard_set_square_bit(&board->occupancy_bbs[2], to);
     }

@@ -16,15 +16,17 @@
  * The output is sorted numerically. The function returns false for an invalid
  * board or an output buffer that is too small.
  */
-bool nnue_generate_features(const CBoard* board, Color perspective, uint16_t* output,
-                            size_t capacity, size_t* count);
+bool nnue_generate_features(const CBoard* board, Color perspective,
+                            uint16_t* output, size_t capacity, size_t* count);
 
 /**
- * Returns one active feature index using the same mapping as the full generator.
+ * Returns one active feature index using the same mapping as the full
+ * generator.
  *
  * Returns false when the board does not have a valid NNUE piece placement.
  */
-bool nnue_feature_index_for_piece(const CBoard* board, Color perspective, Color color,
-                                  PieceType piece, Square square, uint16_t* output);
+bool nnue_feature_index_for_piece(const CBoard* board, Color perspective,
+                                  Color color, PieceType piece, Square square,
+                                  uint16_t* output);
 
 #endif // PROPHET_NNUE_FEATURES_H

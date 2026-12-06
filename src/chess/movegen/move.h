@@ -26,14 +26,38 @@
  */
 typedef uint16_t Move;
 
-typedef struct {
+/**
+ * @struct MoveChanges
+ * @brief Record of a change of pieces on a board due to a move
+ *
+ * @var PieceChange::color
+ * Color of changed piece.
+ * @var PieceChange::piece
+ * Type of changed piece.
+ * @var PieceChange::square
+ * Square piece was removed from or added to.
+ *
+ */
+typedef struct PieceChange {
     Color color;
     PieceType piece;
     Square square;
 } PieceChange;
 
-/** Piece mutations for one standard chess move; castling needs two of each. */
-typedef struct {
+/**
+ * @struct MoveChanges
+ * @brief tells NNUE which pieces left which squares and which pieces appeared
+ * on which squares for accumulator updates.
+ * @var MoveChanges::removed
+ * Holds the at most two removed pieces due to some move.
+ * @var MoveChanges::added
+ * Holds the at most two added pieces due to some move.
+ * @var MoveChanges::removed_count
+ * pop count of removed list
+ * @var MoveChanges::added_count
+ * pop count of added list
+ */
+typedef struct MoveChanges {
     PieceChange removed[2];
     PieceChange added[2];
     uint8_t removed_count;
@@ -51,12 +75,18 @@ typedef struct {
  * @var MoveList::count
  * Number of moves in movelist
  */
-typedef struct {
+typedef struct MoveList {
     Move moves[256]; // Maximum possible moves in a position
     int count;
 } MoveList;
 
-typedef enum { NORMAL = 0, PROMO = 1u << 14, EN_PASSANT = 2u << 14, CASTLE = 3u << 14 } MoveType;
+typedef enum MoveType {
+    NORMAL = 0,
+    // shift 14 bits so that it fits into bits 14-15 of the move
+    PROMO      = 1u << 14,
+    EN_PASSANT = 2u << 14,
+    CASTLE     = 3u << 14
+} MoveType;
 
 /**
  * @brief Creates a move with the specified parameters.
@@ -91,11 +121,12 @@ bool move_is_quiet(const CBoard* board, Move move);
 void move_to_uci_string(Move move, char out[6]);
 
 /** @brief Parses a legal UCI move in @p board, or returns MOVE_NONE. */
-Move move_from_uci_string(const CBoard* board, const char* move_str, char* error_buf,
-                          size_t error_buf_size);
+Move move_from_uci_string(const CBoard* board, const char* move_str,
+                          char* error_buf, size_t error_buf_size);
 /**
+ * @struct UndoInfo
  * @brief Structure to store information needed to undo a move on the
- * chess board. This includes the:
+ * chess board.
  *
  * - type of piece captured (if any)
  *

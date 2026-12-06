@@ -2,9 +2,8 @@
 #define PROPHET_ZOBRIST_H
 
 #include "chess/board/cboard.h"
-#include "chess/core/bitboard.h"
+
 #include "chess/core/chess_types.h"
-#include "chess/utils/prng.h"
 
 #include <stdint.h>
 
@@ -73,7 +72,8 @@ static inline int get_piece_index(PieceType piece, Color color)
  * @note This function includes a defensive guard to prevent toggling
  * for NO_SQUARE and ensures that the piece index is within bounds.
  */
-static inline void zobrist_toggle_piece(uint64_t* key, PieceType piece, Color color, Square square)
+static inline void zobrist_toggle_piece(uint64_t* key, PieceType piece,
+                                        Color color, Square square)
 {
     if ((unsigned)square < 64U) { // ensure valid square index
         int idx = get_piece_index(piece, color);
@@ -105,7 +105,8 @@ static inline void zobrist_toggle_side(uint64_t* key)
  * @param old_castling_rights The old castling rights value.
  * @param new_castling_rights The new castling rights value.
  */
-static inline void zobrist_toggle_castling(uint64_t* key, uint8_t old_castling_rights,
+static inline void zobrist_toggle_castling(uint64_t* key,
+                                           uint8_t old_castling_rights,
                                            uint8_t new_castling_rights)
 {
     *key ^= castle_keys[old_castling_rights & 0x0F];

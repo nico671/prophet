@@ -71,7 +71,8 @@ typedef struct {
     int score;
     /** Deepest fully completed iterative-deepening iteration, or zero. */
     int completed_depth;
-    /** True when the search was not interrupted; requested depth may not be reached. */
+    /** True when the search was not interrupted; requested depth may not be
+     * reached. */
     bool completed;
     /** Ranked root lines from the last fully completed iteration. */
     SearchRootLine root_lines[MAX_LEGAL_MOVES];

@@ -146,12 +146,13 @@ typedef struct {
 
 static void print_usage(FILE* stream)
 {
-    fprintf(stream, "Usage: prophet datagen --config <path> --output <prefix>\n");
+    fprintf(stream,
+            "Usage: prophet datagen --config <path> --output <prefix>\n");
 }
 
 /**
- * @brief a static utility that removes leading and trailing whitespace characters from a given
- * string.
+ * @brief a static utility that removes leading and trailing whitespace
+ * characters from a given string.
  * @note Modifies the string in place
  * @param text String to manipulate
  * @return a pointer to the first non-whitespace character.
@@ -168,7 +169,8 @@ static char* trim(char* text)
     return text;
 }
 
-static bool copy_value_string(const char* value, char* output, size_t output_size)
+static bool copy_value_string(const char* value, char* output,
+                              size_t output_size)
 {
     size_t length = strlen(value);
     if (length >= 2 && value[0] == '"' && value[length - 1] == '"') {
@@ -213,7 +215,8 @@ static bool parse_positive_int(const char* value, int* output)
 static bool parse_positive_size(const char* value, size_t* output)
 {
     uint64_t parsed;
-    if (!parse_unsigned(value, &parsed) || parsed == 0 || (uint64_t)(size_t)parsed != parsed) {
+    if (!parse_unsigned(value, &parsed) || parsed == 0
+        || (uint64_t)(size_t)parsed != parsed) {
         return false;
     }
     *output = (size_t)parsed;
@@ -247,7 +250,8 @@ static bool parse_color_assignment(const char* value, ColorAssignment* output)
     return true;
 }
 
-static bool parse_config(const char* path, DatagenConfig* config, char* error, size_t error_size)
+static bool parse_config(const char* path, DatagenConfig* config, char* error,
+                         size_t error_size)
 {
     if (!path || !config) {
         return false;
@@ -292,7 +296,8 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
     while (fgets(line, sizeof(line), file)) {
         line_number++;
         if (!strchr(line, '\n') && !feof(file)) {
-            snprintf(error, error_size, "config line %zu is too long", line_number);
+            snprintf(error, error_size, "config line %zu is too long",
+                     line_number);
             success = false;
             break;
         }
@@ -302,7 +307,8 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
         }
         char* equals = strchr(text, '=');
         if (!equals) {
-            snprintf(error, error_size, "config line %zu must contain '='", line_number);
+            snprintf(error, error_size, "config line %zu must contain '='",
+                     line_number);
             success = false;
             break;
         }
@@ -310,7 +316,8 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
         char* key   = trim(text);
         char* value = trim(equals + 1);
         if (*key == '\0' || *value == '\0') {
-            snprintf(error, error_size, "config line %zu has an empty key or value", line_number);
+            snprintf(error, error_size,
+                     "config line %zu has an empty key or value", line_number);
             success = false;
             break;
         }
@@ -320,10 +327,12 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
         if (!strcmp(key, "version")) {
             uint64_t parsed;
             bit   = HAVE_VERSION;
-            valid = parse_unsigned(value, &parsed) && parsed == DATAGEN_CONFIG_VERSION;
+            valid = parse_unsigned(value, &parsed)
+                && parsed == DATAGEN_CONFIG_VERSION;
         } else if (!strcmp(key, "openings")) {
             bit   = HAVE_OPENINGS;
-            valid = copy_value_string(value, config->openings_path, sizeof(config->openings_path));
+            valid = copy_value_string(value, config->openings_path,
+                                      sizeof(config->openings_path));
         } else if (!strcmp(key, "openings_sha256")) {
             bit   = HAVE_OPENINGS_HASH;
             valid = copy_value_string(value, config->openings_sha256,
@@ -388,7 +397,8 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
             bit   = HAVE_MAX_PLY;
             valid = parse_positive_int(value, &config->max_game_ply);
             if (valid
-                && (config->max_game_ply > DATAGEN_MAX_GAME_PLY || config->max_game_ply > 0x3fff)) {
+                && (config->max_game_ply > DATAGEN_MAX_GAME_PLY
+                    || config->max_game_ply > 0x3fff)) {
                 valid = false;
             }
         } else if (!strcmp(key, "shard_game_limit")) {
@@ -398,20 +408,24 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
             char assignment[32];
             bit   = HAVE_COLOR;
             valid = copy_value_string(value, assignment, sizeof(assignment))
-                && parse_color_assignment(assignment, &config->color_assignment);
+                && parse_color_assignment(assignment,
+                                          &config->color_assignment);
         } else {
-            snprintf(error, error_size, "unknown config key on line %zu: %s", line_number, key);
+            snprintf(error, error_size, "unknown config key on line %zu: %s",
+                     line_number, key);
             success = false;
             break;
         }
 
         if (!valid) {
-            snprintf(error, error_size, "invalid value for %s on line %zu", key, line_number);
+            snprintf(error, error_size, "invalid value for %s on line %zu", key,
+                     line_number);
             success = false;
             break;
         }
         if (seen & bit) {
-            snprintf(error, error_size, "duplicate config key on line %zu: %s", line_number, key);
+            snprintf(error, error_size, "duplicate config key on line %zu: %s",
+                     line_number, key);
             success = false;
             break;
         }
@@ -427,20 +441,24 @@ static bool parse_config(const char* path, DatagenConfig* config, char* error, s
         return false;
     }
     if ((seen & required) != required) {
-        snprintf(error, error_size, "config is missing one or more required fields");
+        snprintf(error, error_size,
+                 "config is missing one or more required fields");
         return false;
     }
-    if (config->sample_start_ply < 0 || config->sample_start_ply > config->max_game_ply
+    if (config->sample_start_ply < 0
+        || config->sample_start_ply > config->max_game_ply
         || config->early_ply_limit > config->max_game_ply) {
         snprintf(error, error_size, "config ply limits are inconsistent");
         return false;
     }
     for (size_t i = 0; i < 64; i++) {
         if (!isxdigit((unsigned char)config->openings_sha256[i])) {
-            snprintf(error, error_size, "openings_sha256 must contain hexadecimal digits");
+            snprintf(error, error_size,
+                     "openings_sha256 must contain hexadecimal digits");
             return false;
         }
-        config->openings_sha256[i] = (char)tolower((unsigned char)config->openings_sha256[i]);
+        config->openings_sha256[i]
+            = (char)tolower((unsigned char)config->openings_sha256[i]);
     }
     return true;
 }
@@ -451,22 +469,25 @@ static void free_openings(OpeningSet* openings)
     *openings = (OpeningSet) { 0 };
 }
 
-static bool load_openings(const DatagenConfig* config, OpeningSet* openings, char* error,
-                          size_t error_size)
+static bool load_openings(const DatagenConfig* config, OpeningSet* openings,
+                          char* error, size_t error_size)
 {
     char actual_hash[65];
     if (!sha256_file(config->openings_path, actual_hash)) {
-        snprintf(error, error_size, "cannot hash opening file: %s", config->openings_path);
+        snprintf(error, error_size, "cannot hash opening file: %s",
+                 config->openings_path);
         return false;
     }
     if (strcasecmp(actual_hash, config->openings_sha256) != 0) {
-        snprintf(error, error_size, "opening file SHA-256 does not match configuration");
+        snprintf(error, error_size,
+                 "opening file SHA-256 does not match configuration");
         return false;
     }
 
     FILE* file = fopen(config->openings_path, "r");
     if (!file) {
-        snprintf(error, error_size, "cannot open opening file: %s", config->openings_path);
+        snprintf(error, error_size, "cannot open opening file: %s",
+                 config->openings_path);
         return false;
     }
     *openings = (OpeningSet) { 0 };
@@ -476,7 +497,8 @@ static bool load_openings(const DatagenConfig* config, OpeningSet* openings, cha
     while (fgets(line, sizeof(line), file)) {
         line_number++;
         if (!strchr(line, '\n') && !feof(file)) {
-            snprintf(error, error_size, "opening line %zu is too long", line_number);
+            snprintf(error, error_size, "opening line %zu is too long",
+                     line_number);
             success = false;
             break;
         }
@@ -486,15 +508,19 @@ static bool load_openings(const DatagenConfig* config, OpeningSet* openings, cha
         }
         CBoard board;
         if (!fen_string_to_cboard(text, &board)) {
-            snprintf(error, error_size, "invalid opening FEN on line %zu", line_number);
+            snprintf(error, error_size, "invalid opening FEN on line %zu",
+                     line_number);
             success = false;
             break;
         }
         if (openings->count == openings->capacity) {
-            size_t capacity = openings->capacity == 0 ? 1024 : openings->capacity * 2;
-            CBoard* boards  = realloc(openings->boards, capacity * sizeof(*boards));
+            size_t capacity
+                = openings->capacity == 0 ? 1024 : openings->capacity * 2;
+            CBoard* boards
+                = realloc(openings->boards, capacity * sizeof(*boards));
             if (!boards) {
-                snprintf(error, error_size, "out of memory while loading openings");
+                snprintf(error, error_size,
+                         "out of memory while loading openings");
                 success = false;
                 break;
             }
@@ -514,7 +540,8 @@ static bool load_openings(const DatagenConfig* config, OpeningSet* openings, cha
     }
     if (config->opening_first >= openings->count
         || config->opening_count > openings->count - config->opening_first) {
-        snprintf(error, error_size, "opening selection range is outside the opening file");
+        snprintf(error, error_size,
+                 "opening selection range is outside the opening file");
         free_openings(openings);
         return false;
     }
@@ -534,8 +561,9 @@ static void swap_colors_and_ranks(const CBoard* source, CBoard* target)
     target->side_to_move     = color_opposite(source->side_to_move);
     target->half_move_clock  = source->half_move_clock;
     target->full_move_number = source->full_move_number;
-    target->ep_square
-        = source->ep_square == NO_SQUARE ? NO_SQUARE : (uint8_t)(source->ep_square ^ 56);
+    target->ep_square        = source->ep_square == NO_SQUARE
+        ? NO_SQUARE
+        : (uint8_t)(source->ep_square ^ 56);
 
     if (U8_CHECK_BIT(source->castling_rights, 3)) {
         U8_SET_BIT(target->castling_rights, 1);
@@ -557,7 +585,8 @@ static void swap_colors_and_ranks(const CBoard* source, CBoard* target)
                 Square square       = (Square)bitboard_pop_lsb_unsafe(&pieces);
                 Square transformed  = square_flip_vertical(square);
                 Color swapped_color = color_opposite(color);
-                bitboard_set_square_bit(&target->piece_bbs[swapped_color][piece], transformed);
+                bitboard_set_square_bit(
+                    &target->piece_bbs[swapped_color][piece], transformed);
                 target->piece_at_square[transformed] = piece;
             }
         }
@@ -569,11 +598,13 @@ static void swap_colors_and_ranks(const CBoard* source, CBoard* target)
             target->occupancy_bbs[color] |= target->piece_bbs[color][piece];
         }
     }
-    target->occupancy_bbs[2] = target->occupancy_bbs[WHITE] | target->occupancy_bbs[BLACK];
+    target->occupancy_bbs[2]
+        = target->occupancy_bbs[WHITE] | target->occupancy_bbs[BLACK];
     compute_zobrist_key(target);
 }
 
-static bool position_has_repetition(const uint64_t* keys, size_t count, uint64_t key)
+static bool position_has_repetition(const uint64_t* keys, size_t count,
+                                    uint64_t key)
 {
     size_t repeats = 0;
     for (size_t i = 0; i < count; i++) {
@@ -584,7 +615,8 @@ static bool position_has_repetition(const uint64_t* keys, size_t count, uint64_t
     return repeats >= 3;
 }
 
-static void add_position_history(PositionHistory* history, uint64_t key, uint16_t half_move_clock)
+static void add_position_history(PositionHistory* history, uint64_t key,
+                                 uint16_t half_move_clock)
 {
     if (half_move_clock == 0) {
         history->count   = 1;
@@ -601,7 +633,9 @@ static void add_position_history(PositionHistory* history, uint64_t key, uint16_
 
 static const char* result_name(GameResult result)
 {
-    return result == GAME_WHITE_WIN ? "white" : result == GAME_BLACK_WIN ? "black" : "draw";
+    return result == GAME_WHITE_WIN ? "white"
+        : result == GAME_BLACK_WIN  ? "black"
+                                    : "draw";
 }
 
 static const char* terminal_name(TerminalReason reason)
@@ -638,8 +672,11 @@ static double sample_result(GameResult result, Color side_to_move)
 static bool escape_json(const char* text, char* output, size_t capacity)
 {
     size_t used = 0;
-    for (const unsigned char* cursor = (const unsigned char*)text; *cursor; cursor++) {
-        size_t needed = *cursor < 0x20 ? 6 : (*cursor == '"' || *cursor == '\\') ? 2 : 1;
+    for (const unsigned char* cursor = (const unsigned char*)text; *cursor;
+         cursor++) {
+        size_t needed = *cursor < 0x20            ? 6
+            : (*cursor == '"' || *cursor == '\\') ? 2
+                                                  : 1;
         if (used + needed >= capacity) {
             return false;
         }
@@ -677,19 +714,24 @@ static bool trace_finish_shard(TraceWriter* writer)
     const DatagenConfig* config = writer->config;
     int normalized_length       = snprintf(
         normalized, sizeof(normalized),
-        "version=%d\nopenings_sha256=%s\nopening_first=%zu\nopening_count=%zu\ngames=%zu\nworkers=%"
+        "version=%d\nopenings_sha256=%s\nopening_first=%zu\nopening_count=%"
+        "zu\ngames=%zu\nworkers=%"
         "d\nroot_seed=%" PRIu64 "\nworker_seed_base=%" PRIu64
-        "\nnodes_per_move=%d\nhash_mb=%d\nclear_hash_per_game=%s\nearly_ply_limit=%d\nearly_"
-        "multipv=%d\nsample_start_ply=%d\nsample_interval=%d\nsample_offset_seed=%" PRIu64
+        "\nnodes_per_move=%d\nhash_mb=%d\nclear_hash_per_game=%s\nearly_ply_"
+        "limit=%d\nearly_"
+        "multipv=%d\nsample_start_ply=%d\nsample_interval=%d\nsample_offset_"
+        "seed=%" PRIu64
         "\nmax_game_ply=%d\nshard_game_limit=%zu\ncolor_assignment=%d\n",
         DATAGEN_CONFIG_VERSION, config->openings_sha256, config->opening_first,
-        config->opening_count, config->games, config->workers, config->root_seed,
-        config->worker_seed_base, config->nodes_per_move, config->hash_mb,
-        config->clear_hash_per_game ? "true" : "false", config->early_ply_limit,
-        config->early_multipv, config->sample_start_ply, config->sample_interval,
-        config->sample_offset_seed, config->max_game_ply, config->shard_game_limit,
-        config->color_assignment);
-    if (normalized_length < 0 || (size_t)normalized_length >= sizeof(normalized)) {
+        config->opening_count, config->games, config->workers,
+        config->root_seed, config->worker_seed_base, config->nodes_per_move,
+        config->hash_mb, config->clear_hash_per_game ? "true" : "false",
+        config->early_ply_limit, config->early_multipv,
+        config->sample_start_ply, config->sample_interval,
+        config->sample_offset_seed, config->max_game_ply,
+        config->shard_game_limit, config->color_assignment);
+    if (normalized_length < 0
+        || (size_t)normalized_length >= sizeof(normalized)) {
         return false;
     }
     char config_hash[65];
@@ -706,8 +748,8 @@ static bool trace_finish_shard(TraceWriter* writer)
     }
     char manifest_partial[DATAGEN_PATH_MAX];
     char manifest_final[DATAGEN_PATH_MAX];
-    if (snprintf(manifest_partial, sizeof(manifest_partial), "%s.manifest.json.partial",
-                 writer->binpack_final)
+    if (snprintf(manifest_partial, sizeof(manifest_partial),
+                 "%s.manifest.json.partial", writer->binpack_final)
             >= (int)sizeof(manifest_partial)
         || snprintf(manifest_final, sizeof(manifest_final), "%s.manifest.json",
                     writer->binpack_final)
@@ -720,31 +762,45 @@ static bool trace_finish_shard(TraceWriter* writer)
     }
     const char* color = config->color_assignment == COLOR_PRESERVE ? "preserve"
         : config->color_assignment == COLOR_SWAP                   ? "swap"
-                                                                   : "alternate";
+                                                 : "alternate";
     int wrote         = fprintf(
         manifest,
-        "{\n  \"schema_version\": 1,\n  \"data_file\": \"%s\",\n  \"byte_size\": %lld,\n  "
-        "\"sha256\": \"%s\",\n  \"record_count\": %zu,\n  \"game_count\": %zu,\n  "
-        "\"generator_commit\": \"%s\",\n  \"engine_commit\": \"%s\",\n  \"teacher\": \"HCE\",\n  "
-        "\"openings_sha256\": \"%s\",\n  \"root_seed\": %" PRIu64 ",\n  \"worker_seed\": %" PRIu64
-        ",\n  \"normalized_config\": \"%s\",\n  \"normalized_config_sha256\": \"%s\",\n  "
-        "\"settings\": {\"nodes_per_move\": %d, \"early_ply_limit\": %d, \"early_multipv\": %d, "
-        "\"sample_start_ply\": %d, \"sample_interval\": %d, \"max_game_ply\": %d, "
-        "\"color_assignment\": \"%s\"},\n  \"results\": {\"white_wins\": %zu, \"draws\": %zu, "
+        "{\n  \"schema_version\": 1,\n  \"data_file\": \"%s\",\n  "
+        "\"byte_size\": %lld,\n  "
+        "\"sha256\": \"%s\",\n  \"record_count\": %zu,\n  \"game_count\": "
+        "%zu,\n  "
+        "\"generator_commit\": \"%s\",\n  \"engine_commit\": \"%s\",\n  "
+        "\"teacher\": \"HCE\",\n  "
+        "\"openings_sha256\": \"%s\",\n  \"root_seed\": %" PRIu64
+        ",\n  \"worker_seed\": %" PRIu64
+        ",\n  \"normalized_config\": \"%s\",\n  \"normalized_config_sha256\": "
+        "\"%s\",\n  "
+        "\"settings\": {\"nodes_per_move\": %d, \"early_ply_limit\": %d, "
+        "\"early_multipv\": %d, "
+        "\"sample_start_ply\": %d, \"sample_interval\": %d, \"max_game_ply\": "
+        "%d, "
+        "\"color_assignment\": \"%s\"},\n  \"results\": {\"white_wins\": %zu, "
+        "\"draws\": %zu, "
         "\"black_wins\": %zu},\n  \"rejections\": {\"terminal\": %" PRIu64
-        ", \"in_check\": %" PRIu64 ", \"mate_score\": %" PRIu64 ", \"partial_search\": %" PRIu64
-        "},\n  \"score_summary\": {\"min\": %d, \"max\": %d},\n  \"ply_summary\": {\"min\": %d, "
-        "\"max\": %d},\n  \"licenses\": {\"source\": \"GPL-3.0-only\", \"artifact\": "
+        ", \"in_check\": %" PRIu64 ", \"mate_score\": %" PRIu64
+        ", \"partial_search\": %" PRIu64
+        "},\n  \"score_summary\": {\"min\": %d, \"max\": %d},\n  "
+        "\"ply_summary\": {\"min\": %d, "
+        "\"max\": %d},\n  \"licenses\": {\"source\": \"GPL-3.0-only\", "
+        "\"artifact\": "
         "\"project-controlled self-play\"}\n}\n",
-        filename_json, (long long)payload_stat.st_size, payload_hash, writer->records_in_shard,
-        writer->games_in_shard, PROPHET_GIT_COMMIT, PROPHET_GIT_COMMIT, writer->openings_sha256,
-        config->root_seed, writer->worker_seed, normalized_json, config_hash,
+        filename_json, (long long)payload_stat.st_size, payload_hash,
+        writer->records_in_shard, writer->games_in_shard, PROPHET_GIT_COMMIT,
+        PROPHET_GIT_COMMIT, writer->openings_sha256, config->root_seed,
+        writer->worker_seed, normalized_json, config_hash,
         config->nodes_per_move, config->early_ply_limit, config->early_multipv,
-        config->sample_start_ply, config->sample_interval, config->max_game_ply, color,
-        writer->results[GAME_WHITE_WIN], writer->results[GAME_DRAW],
+        config->sample_start_ply, config->sample_interval, config->max_game_ply,
+        color, writer->results[GAME_WHITE_WIN], writer->results[GAME_DRAW],
         writer->results[GAME_BLACK_WIN], writer->rejections[REJECT_TERMINAL],
-        writer->rejections[REJECT_IN_CHECK], writer->rejections[REJECT_MATE_SCORE],
-        writer->rejections[REJECT_PARTIAL_SEARCH], writer->records_in_shard ? writer->score_min : 0,
+        writer->rejections[REJECT_IN_CHECK],
+        writer->rejections[REJECT_MATE_SCORE],
+        writer->rejections[REJECT_PARTIAL_SEARCH],
+        writer->records_in_shard ? writer->score_min : 0,
         writer->records_in_shard ? writer->score_max : 0,
         writer->records_in_shard ? writer->ply_min : 0,
         writer->records_in_shard ? writer->ply_max : 0);
@@ -760,42 +816,51 @@ static bool trace_finish_shard(TraceWriter* writer)
 static bool trace_open(TraceWriter* writer)
 {
     char path[DATAGEN_PATH_MAX];
-    int written = snprintf(path, sizeof(path), "%s.worker-%04d.part-%04zu.games",
-                           writer->output_base, writer->worker_id, writer->shard_index);
+    int written
+        = snprintf(path, sizeof(path), "%s.worker-%04d.part-%04zu.games",
+                   writer->output_base, writer->worker_id, writer->shard_index);
     if (written < 0 || (size_t)written >= sizeof(path)) {
         fprintf(stderr, "datagen output path is too long\n");
         return false;
     }
-    int binpack_written = snprintf(writer->binpack_final, sizeof(writer->binpack_final),
-                                   "%s.worker-%04d.part-%04zu.binpack", writer->output_base,
-                                   writer->worker_id, writer->shard_index);
-    if (binpack_written < 0 || (size_t)binpack_written >= sizeof(writer->binpack_final)
-        || snprintf(writer->binpack_partial, sizeof(writer->binpack_partial), "%s.partial",
-                    writer->binpack_final)
+    int binpack_written
+        = snprintf(writer->binpack_final, sizeof(writer->binpack_final),
+                   "%s.worker-%04d.part-%04zu.binpack", writer->output_base,
+                   writer->worker_id, writer->shard_index);
+    if (binpack_written < 0
+        || (size_t)binpack_written >= sizeof(writer->binpack_final)
+        || snprintf(writer->binpack_partial, sizeof(writer->binpack_partial),
+                    "%s.partial", writer->binpack_final)
             >= (int)sizeof(writer->binpack_partial)) {
         return false;
     }
     // Reject orphaned artifacts as well as complete earlier runs.
-    const char* suffixes[] = { "", ".partial", ".manifest.json", ".manifest.json.partial" };
+    const char* suffixes[]
+        = { "", ".partial", ".manifest.json", ".manifest.json.partial" };
     for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]); i++) {
         char artifact[DATAGEN_PATH_MAX];
-        if (snprintf(artifact, sizeof(artifact), "%s%s", writer->binpack_final, suffixes[i])
+        if (snprintf(artifact, sizeof(artifact), "%s%s", writer->binpack_final,
+                     suffixes[i])
             >= (int)sizeof(artifact)) {
             return false;
         }
         struct stat existing;
         if (lstat(artifact, &existing) == 0 || errno != ENOENT) {
-            fprintf(stderr, "datagen output already exists or cannot be checked: %s\n", artifact);
+            fprintf(stderr,
+                    "datagen output already exists or cannot be checked: %s\n",
+                    artifact);
             return false;
         }
     }
     writer->file = fopen(path, "wx");
     if (!writer->file) {
-        fprintf(stderr, "cannot open datagen output %s: %s\n", path, strerror(errno));
+        fprintf(stderr, "cannot open datagen output %s: %s\n", path,
+                strerror(errno));
         return false;
     }
     fprintf(writer->file,
-            "prophet-datagen-v1\nworker %d\nworker_seed %" PRIu64 "\nopenings_sha256 %s\n\n",
+            "prophet-datagen-v1\nworker %d\nworker_seed %" PRIu64
+            "\nopenings_sha256 %s\n\n",
             writer->worker_id, writer->worker_seed, writer->openings_sha256);
     if (ferror(writer->file)) {
         fclose(writer->file);
@@ -808,8 +873,8 @@ static bool trace_open(TraceWriter* writer)
         return false;
     }
     writer->records_in_shard = 0;
-    writer->rejections[0] = writer->rejections[1] = writer->rejections[2] = writer->rejections[3]
-        = 0;
+    writer->rejections[0] = writer->rejections[1] = writer->rejections[2]
+        = writer->rejections[3]                   = 0;
     writer->results[0] = writer->results[1] = writer->results[2] = 0;
     return true;
 }
@@ -832,9 +897,12 @@ static bool trace_emit(TraceWriter* writer, const DatagenGame* game)
     if (!opening_fen) {
         return false;
     }
-    fprintf(file, "game %zu opening %zu result %s terminal %s moves %zu samples %zu\n",
-            game->game_index, game->opening_index, result_name(game->result),
-            terminal_name(game->terminal_reason), game->move_count, game->sample_count);
+    fprintf(
+        file,
+        "game %zu opening %zu result %s terminal %s moves %zu samples %zu\n",
+        game->game_index, game->opening_index, result_name(game->result),
+        terminal_name(game->terminal_reason), game->move_count,
+        game->sample_count);
     fprintf(file, "opening_fen %s\n", opening_fen);
     free(opening_fen);
     fputs("moves", file);
@@ -851,11 +919,12 @@ static bool trace_emit(TraceWriter* writer, const DatagenGame* game)
             return false;
         }
         fprintf(file, "sample %d %c %d %.1f %d %d %s\n", sample->ply,
-                sample->side_to_move == WHITE ? 'w' : 'b', sample->score, sample->result,
-                sample->completed_depth, sample->root_line_count, fen);
+                sample->side_to_move == WHITE ? 'w' : 'b', sample->score,
+                sample->result, sample->completed_depth,
+                sample->root_line_count, fen);
         free(fen);
-        if (!binpack_append(&writer->binpack, &sample->board, sample->best_move, sample->score,
-                            sample->ply, sample->result)) {
+        if (!binpack_append(&writer->binpack, &sample->board, sample->best_move,
+                            sample->score, sample->ply, sample->result)) {
             return false;
         }
         writer->records_in_shard++;
@@ -868,7 +937,8 @@ static bool trace_emit(TraceWriter* writer, const DatagenGame* game)
         if (writer->records_in_shard == 1 || sample->ply > writer->ply_max)
             writer->ply_max = sample->ply;
     }
-    for (RejectionReason reason = REJECT_TERMINAL; reason < REJECT_COUNT; reason++) {
+    for (RejectionReason reason = REJECT_TERMINAL; reason < REJECT_COUNT;
+         reason++) {
         if (game->rejections[reason] > 0) {
             fprintf(file, "reject %s %" PRIu64 "\n", rejection_name(reason),
                     game->rejections[reason]);
@@ -896,14 +966,15 @@ static void free_game(DatagenGame* game)
     *game = (DatagenGame) { 0 };
 }
 
-static bool run_game(const DatagenConfig* config, const OpeningSet* openings, size_t game_index,
-                     TraceWriter* writer, size_t* rejected_games)
+static bool run_game(const DatagenConfig* config, const OpeningSet* openings,
+                     size_t game_index, TraceWriter* writer,
+                     size_t* rejected_games)
 {
     uint64_t game_seed = derived_seed(config->root_seed, game_index);
     ranctx opening_random;
     raninit(&opening_random, game_seed);
-    size_t opening_index
-        = config->opening_first + (size_t)(ranval(&opening_random) % config->opening_count);
+    size_t opening_index = config->opening_first
+        + (size_t)(ranval(&opening_random) % config->opening_count);
 
     CBoard board = openings->boards[opening_index];
     bool swap    = config->color_assignment == COLOR_SWAP
@@ -920,8 +991,9 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
         .opening_board = board,
         .result        = GAME_DRAW,
     };
-    game.moves     = calloc((size_t)config->max_game_ply, sizeof(*game.moves));
-    game.samples   = calloc((size_t)config->max_game_ply + 1, sizeof(*game.samples));
+    game.moves = calloc((size_t)config->max_game_ply, sizeof(*game.moves));
+    game.samples
+        = calloc((size_t)config->max_game_ply + 1, sizeof(*game.samples));
     uint64_t* keys = calloc((size_t)config->max_game_ply + 1, sizeof(*keys));
     if (!game.moves || !game.samples || !keys) {
         fprintf(stderr, "datagen worker failed to allocate game buffers\n");
@@ -933,16 +1005,18 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
     ranctx move_random;
     raninit(&move_random, derived_seed(game_seed, 0x4d4f5645ULL));
     ranctx sample_random;
-    raninit(&sample_random, derived_seed(game_seed, config->sample_offset_seed));
-    int sample_offset        = config->sample_interval == 1
+    raninit(&sample_random,
+            derived_seed(game_seed, config->sample_offset_seed));
+    int sample_offset = config->sample_interval == 1
         ? 0
         : (int)(ranval(&sample_random) % (uint64_t)config->sample_interval);
-    int64_t first_sample_ply = (int64_t)config->sample_start_ply + sample_offset;
+    int64_t first_sample_ply
+        = (int64_t)config->sample_start_ply + sample_offset;
 
-    PositionHistory history  = { .keys = { board.zobrist_key }, .count = 1 };
-    keys[0]                  = board.zobrist_key;
-    bool complete            = false;
-    size_t ply               = 0;
+    PositionHistory history = { .keys = { board.zobrist_key }, .count = 1 };
+    keys[0]                 = board.zobrist_key;
+    bool complete           = false;
+    size_t ply              = 0;
     for (; ply <= (size_t)config->max_game_ply; ply++) {
         MoveList legal_moves;
         init_move_list(&legal_moves);
@@ -958,7 +1032,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
                 ? TERMINAL_CHECKMATE
                 : TERMINAL_STALEMATE;
             game.result          = game.terminal_reason == TERMINAL_CHECKMATE
-                ? (board.side_to_move == WHITE ? GAME_BLACK_WIN : GAME_WHITE_WIN)
+                ? (board.side_to_move == WHITE ? GAME_BLACK_WIN
+                                               : GAME_WHITE_WIN)
                 : GAME_DRAW;
             complete             = true;
             break;
@@ -987,8 +1062,9 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
 
         SearchLimits limits = { 0 };
         limits.node_limit   = config->nodes_per_move;
-        limits.multipv      = (int)ply < config->early_ply_limit ? config->early_multipv : 1;
-        SearchInput input   = {
+        limits.multipv
+            = (int)ply < config->early_ply_limit ? config->early_multipv : 1;
+        SearchInput input = {
             .board               = board,
             .position_history    = history,
             .limits              = limits,
@@ -1004,7 +1080,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
         if (scheduled) {
             if (is_king_in_check(&board, board.side_to_move)) {
                 game.rejections[REJECT_IN_CHECK]++;
-            } else if (search_result.completed_depth == 0 || search_result.root_line_count == 0) {
+            } else if (search_result.completed_depth == 0
+                       || search_result.root_line_count == 0) {
                 game.rejections[REJECT_PARTIAL_SEARCH]++;
             } else if (search_result.score >= MATE_THRESHOLD
                        || search_result.score <= -MATE_THRESHOLD) {
@@ -1021,7 +1098,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
             }
         }
 
-        if (search_result.completed_depth == 0 || search_result.best_move == MOVE_NONE) {
+        if (search_result.completed_depth == 0
+            || search_result.best_move == MOVE_NONE) {
             (*rejected_games)++;
             free(keys);
             free_game(&game);
@@ -1029,12 +1107,16 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
         }
 
         Move selected = search_result.best_move;
-        if ((int)ply < config->early_ply_limit && search_result.root_line_count > 1) {
-            int candidate_count = config->early_multipv < search_result.root_line_count
+        if ((int)ply < config->early_ply_limit
+            && search_result.root_line_count > 1) {
+            int candidate_count
+                = config->early_multipv < search_result.root_line_count
                 ? config->early_multipv
                 : search_result.root_line_count;
-            selected
-                = search_result.root_lines[ranval(&move_random) % (uint64_t)candidate_count].move;
+            selected = search_result
+                           .root_lines[ranval(&move_random)
+                                       % (uint64_t)candidate_count]
+                           .move;
         }
         bool selected_is_legal = false;
         for (int i = 0; i < legal_moves.count; i++) {
@@ -1044,8 +1126,10 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
             }
         }
         if (!selected_is_legal) {
-            fprintf(stderr, "datagen search returned an illegal move at game %zu ply %zu\n",
-                    game_index, ply);
+            fprintf(
+                stderr,
+                "datagen search returned an illegal move at game %zu ply %zu\n",
+                game_index, ply);
             free(keys);
             free_game(&game);
             return false;
@@ -1054,7 +1138,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
         game.moves[game.move_count++] = selected;
         make_move(&board, selected, NULL);
         keys[ply + 1] = board.zobrist_key;
-        add_position_history(&history, board.zobrist_key, board.half_move_clock);
+        add_position_history(&history, board.zobrist_key,
+                             board.half_move_clock);
     }
 
     if (!complete) {
@@ -1064,7 +1149,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
         return true;
     }
     for (size_t i = 0; i < game.sample_count; i++) {
-        game.samples[i].result = sample_result(game.result, game.samples[i].side_to_move);
+        game.samples[i].result
+            = sample_result(game.result, game.samples[i].side_to_move);
     }
     bool emitted = trace_emit(writer, &game);
     free(keys);
@@ -1072,8 +1158,8 @@ static bool run_game(const DatagenConfig* config, const OpeningSet* openings, si
     return emitted;
 }
 
-static int run_worker(const DatagenConfig* config, const OpeningSet* openings, const char* output,
-                      int worker_id)
+static int run_worker(const DatagenConfig* config, const OpeningSet* openings,
+                      const char* output, int worker_id)
 {
     init_sliding_attacks();
     init_zobrist_keys();
@@ -1087,9 +1173,11 @@ static int run_worker(const DatagenConfig* config, const OpeningSet* openings, c
         free_tt();
         return 1;
     }
-    snprintf(writer.openings_sha256, sizeof(writer.openings_sha256), "%s", config->openings_sha256);
-    writer.worker_id        = worker_id;
-    writer.worker_seed      = derived_seed(config->worker_seed_base, (uint64_t)worker_id);
+    snprintf(writer.openings_sha256, sizeof(writer.openings_sha256), "%s",
+             config->openings_sha256);
+    writer.worker_id = worker_id;
+    writer.worker_seed
+        = derived_seed(config->worker_seed_base, (uint64_t)worker_id);
     writer.shard_game_limit = config->shard_game_limit;
     writer.config           = config;
     if (!trace_open(&writer)) {
@@ -1105,8 +1193,8 @@ static int run_worker(const DatagenConfig* config, const OpeningSet* openings, c
             status = 1;
             break;
         }
-        fprintf(stderr, "datagen worker=%d game=%zu/%zu discarded=%zu\n", worker_id, game_index + 1,
-                config->games, rejected_games);
+        fprintf(stderr, "datagen worker=%d game=%zu/%zu discarded=%zu\n",
+                worker_id, game_index + 1, config->games, rejected_games);
         fflush(stderr);
     }
     if (status == 0) {
@@ -1179,7 +1267,8 @@ int datagen_main(int argc, char* argv[])
             break;
         }
         if (child == 0) {
-            int worker_status = run_worker(&config, &openings, output_path, worker);
+            int worker_status
+                = run_worker(&config, &openings, output_path, worker);
             free_openings(&openings);
             free(children);
             return worker_status;
@@ -1188,8 +1277,8 @@ int datagen_main(int argc, char* argv[])
     }
     for (int i = 0; i < started; i++) {
         int child_status = 0;
-        if (waitpid(children[i], &child_status, 0) < 0 || !WIFEXITED(child_status)
-            || WEXITSTATUS(child_status) != 0) {
+        if (waitpid(children[i], &child_status, 0) < 0
+            || !WIFEXITED(child_status) || WEXITSTATUS(child_status) != 0) {
             status = 1;
         }
     }

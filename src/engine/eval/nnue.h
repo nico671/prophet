@@ -15,7 +15,8 @@ typedef struct {
     bool valid[2];
 } NnueAccumulator;
 
-/** Loads and fully validates a supported PNUE file before replacing the active network. */
+/** Loads and fully validates a supported PNUE file before replacing the active
+ * network. */
 bool nnue_load_file(const char* path, char* error, size_t error_size);
 
 /** Releases the active network, if any. */
@@ -27,11 +28,13 @@ bool nnue_is_loaded(void);
 /** Returns the active network architecture identifier, or an empty string. */
 const char* nnue_architecture_id(void);
 
-/** Returns the active network model identifier as lowercase hexadecimal, or an empty string. */
+/** Returns the active network model identifier as lowercase hexadecimal, or an
+ * empty string. */
 const char* nnue_model_identifier(void);
 
 /** Builds both king-perspective accumulators from a board. */
-bool nnue_refresh_accumulator(const CBoard* board, NnueAccumulator* accumulator);
+bool nnue_refresh_accumulator(const CBoard* board,
+                              NnueAccumulator* accumulator);
 
 /** Updates a child accumulator from the move record and resulting board. */
 bool nnue_update_accumulator(const CBoard* child, const MoveChanges* changes,
@@ -39,7 +42,8 @@ bool nnue_update_accumulator(const CBoard* child, const MoveChanges* changes,
                              NnueAccumulator* child_accumulator);
 
 /** Evaluates an already valid accumulator for board->side_to_move. */
-int nnue_evaluate_accumulator(const CBoard* board, const NnueAccumulator* accumulator);
+int nnue_evaluate_accumulator(const CBoard* board,
+                              const NnueAccumulator* accumulator);
 
 /**
  * Builds a temporary full-refresh accumulator and evaluates it.

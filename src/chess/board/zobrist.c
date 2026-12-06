@@ -1,6 +1,7 @@
 #include "zobrist.h"
 
 #include "cboard.h"
+#include "chess/utils/prng.h"
 
 #include <stdbool.h>
 
@@ -59,10 +60,14 @@ static bool should_hash_ep(const CBoard* board, Square ep_square)
             return false;
         }
 
-        if (ep_file > 0 && bitboard_is_bit_set(board->piece_bbs[WHITE][PAWN], ep_square - 9)) {
+        if (ep_file > 0
+            && bitboard_is_bit_set(board->piece_bbs[WHITE][PAWN],
+                                   ep_square - 9)) {
             return true;
         }
-        if (ep_file < 7 && bitboard_is_bit_set(board->piece_bbs[WHITE][PAWN], ep_square - 7)) {
+        if (ep_file < 7
+            && bitboard_is_bit_set(board->piece_bbs[WHITE][PAWN],
+                                   ep_square - 7)) {
             return true;
         }
         return false;
@@ -73,10 +78,12 @@ static bool should_hash_ep(const CBoard* board, Square ep_square)
         return false;
     }
 
-    if (ep_file > 0 && bitboard_is_bit_set(board->piece_bbs[BLACK][PAWN], ep_square + 7)) {
+    if (ep_file > 0
+        && bitboard_is_bit_set(board->piece_bbs[BLACK][PAWN], ep_square + 7)) {
         return true;
     }
-    if (ep_file < 7 && bitboard_is_bit_set(board->piece_bbs[BLACK][PAWN], ep_square + 9)) {
+    if (ep_file < 7
+        && bitboard_is_bit_set(board->piece_bbs[BLACK][PAWN], ep_square + 9)) {
         return true;
     }
     return false;

@@ -22,7 +22,8 @@
  * @param error_buf_size The size of the error buffer.
  * @param message The error message to set.
  */
-static void set_error(char* error_buf, size_t error_buf_size, const char* message)
+static void set_error(char* error_buf, size_t error_buf_size,
+                      const char* message)
 {
     if (!error_buf || error_buf_size == 0) {
         return;
@@ -138,11 +139,12 @@ bool engine_set_position_fen(const char* fen)
     return true;
 }
 
-bool engine_apply_uci_move(const char* move_str, char* error_buf, size_t error_buf_size)
+bool engine_apply_uci_move(const char* move_str, char* error_buf,
+                           size_t error_buf_size)
 {
     // parse the move and verify legality using the current engine position
-    Move parsed_move
-        = move_from_uci_string(&engine_state.board, move_str, error_buf, error_buf_size);
+    Move parsed_move = move_from_uci_string(&engine_state.board, move_str,
+                                            error_buf, error_buf_size);
 
     if (parsed_move == MOVE_NONE) {
         set_error(error_buf, error_buf_size, "Invalid or illegal move");
@@ -166,14 +168,16 @@ void engine_new_game(void)
     clear_tt();
 }
 
-bool engine_start_search(const SearchLimits* limits, char* error_buf, size_t error_buf_size)
+bool engine_start_search(const SearchLimits* limits, char* error_buf,
+                         size_t error_buf_size)
 {
     if (!limits) {
         set_error(error_buf, error_buf_size, "Search limits not provided");
         return false;
     }
     if (evaluate_uses_nnue() && !nnue_is_loaded()) {
-        set_error(error_buf, error_buf_size, "UseNNUE requires a valid EvalFile");
+        set_error(error_buf, error_buf_size,
+                  "UseNNUE requires a valid EvalFile");
         return false;
     }
 
@@ -184,14 +188,16 @@ bool engine_start_search(const SearchLimits* limits, char* error_buf, size_t err
     }
 
     search_control_reset(&engine_state.search_control, limits->ponder);
-    engine_state.is_searching                     = true;
+    engine_state.is_searching                  = true;
 
-    engine_state.search_input.board               = engine_state.board;
-    engine_state.search_input.position_history    = engine_state.position_history;
-    engine_state.search_input.limits              = *limits;
+    engine_state.search_input.board            = engine_state.board;
+    engine_state.search_input.position_history = engine_state.position_history;
+    engine_state.search_input.limits           = *limits;
     engine_state.search_input.suppress_uci_output = false;
 
-    if (pthread_create(&engine_state.search_thread, NULL, search_thread_main, NULL) != 0) {
+    if (pthread_create(&engine_state.search_thread, NULL, search_thread_main,
+                       NULL)
+        != 0) {
         set_error(error_buf, error_buf_size, "failed to create search thread");
         engine_state.is_searching = false;
         return false;
@@ -200,11 +206,12 @@ bool engine_start_search(const SearchLimits* limits, char* error_buf, size_t err
     return true;
 }
 
-bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_buf,
-                          size_t error_buf_size)
+bool engine_run_benchmark(int depth, EngineBenchmarkResult* result,
+                          char* error_buf, size_t error_buf_size)
 {
     if (depth < 1 || depth > 64) {
-        set_error(error_buf, error_buf_size, "Benchmark depth must be in [1, 64]");
+        set_error(error_buf, error_buf_size,
+                  "Benchmark depth must be in [1, 64]");
         return false;
     }
 
@@ -213,7 +220,7 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
     CBoard saved_board            = engine_state.board;
     PositionHistory saved_history = engine_state.position_history;
     size_t position_count;
-    const BenchmarkPosition* positions     = benchmark_positions(&position_count);
+    const BenchmarkPosition* positions = benchmark_positions(&position_count);
     EngineBenchmarkResult benchmark_result = { 0 };
     bool success                           = true;
     char setup_error[128]                  = "";
@@ -222,7 +229,8 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
 
     for (size_t i = 0; i < position_count; i++) {
         if (!engine_set_position_fen(positions[i].fen)) {
-            set_error(error_buf, error_buf_size, "Failed to parse benchmark position");
+            set_error(error_buf, error_buf_size,
+                      "Failed to parse benchmark position");
             success = false;
             break;
         }
@@ -244,7 +252,8 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
 
                 size_t move_length = (size_t)(move_end - move);
                 if (move_length >= sizeof(setup_error)) {
-                    set_error(error_buf, error_buf_size, "Benchmark move is too long");
+                    set_error(error_buf, error_buf_size,
+                              "Benchmark move is too long");
                     success = false;
                     break;
                 }
@@ -253,8 +262,10 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
                 memcpy(move_string, move, move_length);
                 move_string[move_length] = '\0';
                 setup_error[0]           = '\0';
-                if (!engine_apply_uci_move(move_string, setup_error, sizeof(setup_error))) {
-                    set_error(error_buf, error_buf_size, "Failed to apply benchmark move");
+                if (!engine_apply_uci_move(move_string, setup_error,
+                                           sizeof(setup_error))) {
+                    set_error(error_buf, error_buf_size,
+                              "Failed to apply benchmark move");
                     success = false;
                     break;
                 }
@@ -279,7 +290,8 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
         };
         SearchResult search_result = search_run(&input, &control);
         if (!search_result.completed) {
-            set_error(error_buf, error_buf_size, "Benchmark search was stopped");
+            set_error(error_buf, error_buf_size,
+                      "Benchmark search was stopped");
             success = false;
             break;
         }
@@ -289,11 +301,14 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
         benchmark_result.positions++;
 
         uint64_t position_nps = search_result.elapsed_ms > 0
-            ? (search_result.nodes * 1000ULL) / (uint64_t)search_result.elapsed_ms
+            ? (search_result.nodes * 1000ULL)
+                / (uint64_t)search_result.elapsed_ms
             : 0;
         fprintf(stderr,
-                "Bench position %zu/%zu nodes %" PRIu64 " time %" PRId64 " nps %" PRIu64 "\n",
-                i + 1, position_count, search_result.nodes, search_result.elapsed_ms, position_nps);
+                "Bench position %zu/%zu nodes %" PRIu64 " time %" PRId64
+                " nps %" PRIu64 "\n",
+                i + 1, position_count, search_result.nodes,
+                search_result.elapsed_ms, position_nps);
         fflush(stderr);
     }
 
@@ -314,7 +329,8 @@ bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_
 void engine_handle_ponder_hit(void)
 {
     if (engine_state.is_searching) {
-        search_handle_ponder_hit(&engine_state.search_control, &engine_state.search_input);
+        search_handle_ponder_hit(&engine_state.search_control,
+                                 &engine_state.search_input);
     }
 }
 
@@ -328,13 +344,14 @@ bool engine_set_hash_mb(long requested_mb, long* applied_mb)
     } else if (mb > 1024) {
         mb = 1024;
     }
-    // We must stop the search before resizing the hash, search should be stopped before resizing
-    // the hash but just to be safe
+    // We must stop the search before resizing the hash, search should be
+    // stopped before resizing the hash but just to be safe
     engine_stop_search();
     init_tt((size_t)mb);
 
     if (applied_mb) {
-        *applied_mb = mb; // report the actual applied size back to the caller (after clamping)
+        *applied_mb = mb; // report the actual applied size back to the caller
+                          // (after clamping)
     }
 
     return true;
@@ -359,7 +376,8 @@ bool engine_set_multipv(int requested_multipv, int* applied_multipv)
     return true;
 }
 
-bool engine_set_eval_file(const char* path, char* error_buf, size_t error_buf_size)
+bool engine_set_eval_file(const char* path, char* error_buf,
+                          size_t error_buf_size)
 {
     engine_stop_search();
     if (!nnue_load_file(path, error_buf, error_buf_size)) {
@@ -373,7 +391,8 @@ bool engine_set_use_nnue(bool enabled, char* error_buf, size_t error_buf_size)
 {
     engine_stop_search();
     if (enabled && !nnue_is_loaded()) {
-        set_error(error_buf, error_buf_size, "UseNNUE requires a valid EvalFile");
+        set_error(error_buf, error_buf_size,
+                  "UseNNUE requires a valid EvalFile");
         return false;
     }
     if (evaluate_uses_nnue() != enabled) {

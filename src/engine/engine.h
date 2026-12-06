@@ -36,7 +36,8 @@ bool engine_set_position_fen(const char* fen);
  * @brief Apply a UCI move string to the engine position if it is
  * legal.
  */
-bool engine_apply_uci_move(const char* move_str, char* error_buf, size_t error_buf_size);
+bool engine_apply_uci_move(const char* move_str, char* error_buf,
+                           size_t error_buf_size);
 
 /**
  * @brief Reset engine state for a new game (board, TT, heuristics).
@@ -47,11 +48,12 @@ void engine_new_game(void);
  * @brief Start a search for the current position with the provided
  * limits.
  */
-bool engine_start_search(const SearchLimits* limits, char* error_buf, size_t error_buf_size);
+bool engine_start_search(const SearchLimits* limits, char* error_buf,
+                         size_t error_buf_size);
 
 /** @brief Run the built-in benchmark at a fixed depth. */
-bool engine_run_benchmark(int depth, EngineBenchmarkResult* result, char* error_buf,
-                          size_t error_buf_size);
+bool engine_run_benchmark(int depth, EngineBenchmarkResult* result,
+                          char* error_buf, size_t error_buf_size);
 
 /**
  * @brief Stop any active search thread.
@@ -76,7 +78,8 @@ bool engine_set_hash_mb(long requested_mb, long* applied_mb);
 bool engine_set_multipv(int requested_multipv, int* applied_multipv);
 
 /** Load a V1 PNUE file. The old valid file remains active on failure. */
-bool engine_set_eval_file(const char* path, char* error_buf, size_t error_buf_size);
+bool engine_set_eval_file(const char* path, char* error_buf,
+                          size_t error_buf_size);
 
 /** Enable or disable NNUE evaluation. Enabling requires a loaded V1 network. */
 bool engine_set_use_nnue(bool enabled, char* error_buf, size_t error_buf_size);

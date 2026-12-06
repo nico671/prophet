@@ -6,7 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static void set_error(char* error_buf, size_t error_buf_size, const char* message)
+static void set_error(char* error_buf, size_t error_buf_size,
+                      const char* message)
 {
     if (!error_buf || error_buf_size == 0) {
         return;
@@ -29,20 +30,28 @@ static Square algebraic_notation_to_square(const char* algebraic_square_str)
     return (Square)((rank - '1') * 8 + (file - 'a'));
 }
 
-Move create_move(Square from, Square to, MoveType type, PieceType promo_piecetype)
+Move create_move(Square from, Square to, MoveType type,
+                 PieceType promo_piecetype)
 {
     if (from >= NO_SQUARE || to >= NO_SQUARE) {
         return MOVE_NONE;
     }
 
     // thanks stockfish
+    // type already shifted into bits 14-15 by definition.
+    // to & 0x3F keeps lowest 6 bits, which stores the destination square
+    // same for from, but shifted 6 so it can occupy bits 6-11
     Move move = (Move)(((from & 0x3F) << 6) | (to & 0x3F) | type);
 
     if (type == PROMO) {
         uint16_t promoBits = 0;
         if (promo_piecetype >= KNIGHT && promo_piecetype <= QUEEN) {
+            // promo_piecetype - KNIGHT maps
+            // knight, bishop, rook queen to 0, 1, 2, 3.
+            //
             promoBits = (uint16_t)(promo_piecetype - KNIGHT);
         }
+        // put two bit promo piecetype value into bits 12-13
         move = (Move)(move | (Move)(promoBits << 12));
     }
 
@@ -54,6 +63,7 @@ Square move_get_from_square(Move move)
     if (move == MOVE_NONE) {
         return NO_SQUARE;
     }
+    // undo creation step (see create_move)
     return (Square)((move >> 6) & 0x3F);
 }
 
@@ -62,6 +72,7 @@ Square move_get_to_square(Move move)
     if (move == MOVE_NONE) {
         return NO_SQUARE;
     }
+    // undo creation step (see create_move)
     return (Square)(move & 0x3F);
 }
 
@@ -78,6 +89,7 @@ PieceType move_get_promotion_piecetype(Move move)
     if (move_get_move_type(move) != PROMO) {
         return NO_PIECE;
     }
+    // undo creation step (see create_move)
     return (PieceType)(((move >> 12) & 0x3) + KNIGHT);
 }
 
@@ -107,18 +119,21 @@ bool move_is_capture(const CBoard* board, Move move)
     }
 
     Square to = move_get_to_square(move);
-    return bitboard_is_bit_set(board->occupancy_bbs[color_opposite(board->side_to_move)], to)
+    return bitboard_is_bit_set(
+               board->occupancy_bbs[color_opposite(board->side_to_move)], to)
         && !move_is_castling(move);
 }
 
 bool move_is_quiet(const CBoard* board, Move move)
 {
-    return !move_is_capture(board, move) && !move_is_castling(move) && !move_is_promotion(move);
+    return !move_is_capture(board, move) && !move_is_castling(move)
+        && !move_is_promotion(move);
 }
 
 void move_to_uci_string(Move move, char out[6])
 {
-    if (move_get_from_square(move) == NO_SQUARE || move_get_to_square(move) == NO_SQUARE) {
+    if (move_get_from_square(move) == NO_SQUARE
+        || move_get_to_square(move) == NO_SQUARE) {
         strcpy(out, "0000");
         return;
     }
@@ -146,8 +161,8 @@ void move_to_uci_string(Move move, char out[6])
     out[4] = '\0';
 }
 
-Move move_from_uci_string(const CBoard* board, const char* move_str, char* error_buf,
-                          size_t error_buf_size)
+Move move_from_uci_string(const CBoard* board, const char* move_str,
+                          char* error_buf, size_t error_buf_size)
 {
     if (!board || !move_str) {
         set_error(error_buf, error_buf_size, "Invalid move input");
@@ -172,11 +187,13 @@ Move move_from_uci_string(const CBoard* board, const char* move_str, char* error
     init_move_list(&move_list);
     generate_legal_moves(&board_copy, &move_list);
 
-    char promotion_char = move_len == 5 ? (char)tolower((unsigned char)move_str[4]) : '\0';
+    char promotion_char
+        = move_len == 5 ? (char)tolower((unsigned char)move_str[4]) : '\0';
 
     for (int i = 0; i < move_list.count; i++) {
         Move move = move_list.moves[i];
-        if (move_get_from_square(move) != from || move_get_to_square(move) != to) {
+        if (move_get_from_square(move) != from
+            || move_get_to_square(move) != to) {
             continue;
         }
         if (promotion_char == '\0') {
@@ -187,7 +204,8 @@ Move move_from_uci_string(const CBoard* board, const char* move_str, char* error
         }
 
         PieceType promo = move_get_promotion_piecetype(move);
-        if ((promotion_char == 'n' && promo == KNIGHT) || (promotion_char == 'b' && promo == BISHOP)
+        if ((promotion_char == 'n' && promo == KNIGHT)
+            || (promotion_char == 'b' && promo == BISHOP)
             || (promotion_char == 'r' && promo == ROOK)
             || (promotion_char == 'q' && promo == QUEEN)) {
             return move;
