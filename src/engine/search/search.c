@@ -594,7 +594,7 @@ static int search_root_best_move(SearchContext* ctx, CBoard* board, int depth,
         } else {
             eval = -negamax(ctx, board, depth - 1, -alpha - 1, -alpha,
                             board->side_to_move, 1);
-            if (eval > alpha && eval < beta) {
+            if (eval > alpha && eval < beta && !should_stop_search(ctx)) {
                 eval = -negamax(ctx, board, depth - 1, -beta, -alpha,
                                 board->side_to_move, 1);
             }
@@ -1307,7 +1307,7 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
         ctx->null_move_depth--;
         unmake_null_move(node, null_undo_info);
 
-        if (null_score >= beta) {
+        if (should_stop_search(ctx) || null_score >= beta) {
             return null_score;
         }
     }
@@ -1325,7 +1325,7 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
 
     for (int i = 0; i < move_list.count; i++) {
         if (should_stop_search(ctx)) {
-            break;
+            return max_eval;
         }
         pick_next_best_move(scored_moves, i, move_list.count);
         Move move = scored_moves[i].move;
@@ -1374,14 +1374,16 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
 
             // Re-search if scout failed high (score > alpha), search
             // with full window
-            if (eval > alpha) {
+            if (eval > alpha && !should_stop_search(ctx)) {
                 eval = -negamax(ctx, node, depth - 1, -beta, -alpha, next_side,
                                 ply + 1);
             }
         }
 
-        // Unmake the move
         unmake_move(node, move, undo_info);
+        if (should_stop_search(ctx)) {
+            return eval;
+        }
 
         int prev_alpha = alpha;
 
@@ -1415,13 +1417,15 @@ static int negamax(SearchContext* ctx, CBoard* node, int depth, int alpha,
         return 0;
     }
 
-    TTBound bound = TT_PV;
-    if (max_eval <= original_alpha) {
-        bound = TT_ALL;
-    } else if (max_eval >= beta) {
-        bound = TT_CUT;
+    if (!should_stop_search(ctx)) {
+        TTBound bound = TT_PV;
+        if (max_eval <= original_alpha) {
+            bound = TT_ALL;
+        } else if (max_eval >= beta) {
+            bound = TT_CUT;
+        }
+        store_tt(node->zobrist_key, depth, to_tt_score(max_eval, ply), bound,
+                 best_move_at_node);
     }
-    store_tt(node->zobrist_key, depth, to_tt_score(max_eval, ply), bound,
-             best_move_at_node);
     return max_eval;
 }

@@ -1,5 +1,6 @@
 #include "chess/board/cboard.h"
 #include "chess/board/zobrist.h"
+#include "chess/movegen/move_make.h"
 #include "chess/movegen/sliding_attacks.h"
 #include "engine/eval/hceval.h"
 #include "engine/search/search.h"
@@ -66,6 +67,70 @@ static int test_partial_iteration_preserves_result(void)
         || partial.root_lines[0].move != completed.root_lines[0].move
         || partial.root_lines[0].score != completed.root_lines[0].score) {
         fprintf(stderr, "partial iteration replaced the last completed result\n");
+        return 1;
+    }
+    return 0;
+}
+
+static int test_interrupted_node_preserves_tt(void)
+{
+    CBoard board;
+    if (!fen_string_to_cboard(START_FEN, &board)) {
+        return 1;
+    }
+    Move move = move_from_uci_string(&board, "e2e4", NULL, 0);
+    if (move == MOVE_NONE) {
+        return 1;
+    }
+    CBoard child = board;
+    make_move(&child, move, NULL);
+    uint64_t child_key = child.zobrist_key;
+
+    SearchInput input = {
+        .board               = board,
+        .position_history    = { .keys = { board.zobrist_key }, .count = 1 },
+        .limits              = { .depth_limit = 2, .node_limit = 6, .multipv = 1,
+                                 .search_moves = { .moves = { move }, .count = 1 } },
+        .suppress_uci_output = true,
+    };
+    // Depth one uses two nodes. At depth two, a7a6 completes before the second
+    // reply reaches the node limit.
+    clear_tt();
+    SearchControl control;
+    search_control_reset(&control, false);
+    SearchResult partial = search_run(&input, &control);
+    if (partial.completed || partial.completed_depth != 1
+        || partial.nodes != (uint64_t)input.limits.node_limit) {
+        fprintf(stderr, "search did not stop in the depth-two iteration\n");
+        return 1;
+    }
+
+    Move reply = move_from_uci_string(&child, "a7a6", NULL, 0);
+    if (reply == MOVE_NONE) {
+        return 1;
+    }
+    make_move(&child, reply, NULL);
+    if (!probe_tt(child.zobrist_key)) {
+        fprintf(stderr, "first reply did not complete before interruption\n");
+        return 1;
+    }
+    TTEntry* entry = probe_tt(child_key);
+    if (entry && entry->depth >= 1) {
+        fprintf(stderr, "interrupted interior node stored a full-depth score\n");
+        return 1;
+    }
+
+    input.limits.node_limit = 0;
+    search_control_reset(&control, false);
+    SearchResult warm = search_run(&input, &control);
+    clear_tt();
+    search_control_reset(&control, false);
+    SearchResult fresh = search_run(&input, &control);
+    if (!warm.completed || !fresh.completed || warm.completed_depth != 2
+        || fresh.completed_depth != 2 || warm.best_move != fresh.best_move
+        || warm.score != fresh.score) {
+        fprintf(stderr, "search after interruption scored %d, expected %d\n",
+                warm.score, fresh.score);
         return 1;
     }
     return 0;
@@ -141,7 +206,8 @@ int main(int argc, char* argv[])
     }
 
     int failed = test_fixed_depth_result() || test_partial_iteration_preserves_result()
-        || test_stop_before_search() || test_terminal_and_draw_results()
+        || test_interrupted_node_preserves_tt() || test_stop_before_search()
+        || test_terminal_and_draw_results()
         || test_black_root_score_orientation();
 
     free_tt();
