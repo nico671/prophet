@@ -634,8 +634,6 @@ static inline void unmake_en_passant_move(CBoard* board, Move move,
 
 static inline void unmake_castling_move(CBoard* board, Move move)
 {
-    // Unmake castling
-
     if (board->side_to_move == WHITE) {
         if (move_get_to_square(move) == G1) {
             // Move king back from g1 to e1 and rook from f1 to h1
@@ -690,9 +688,6 @@ static inline void unmake_regular_move(CBoard* board, Move move,
 
 void unmake_move(CBoard* board, Move move, UndoInfo undo_info)
 {
-    // Square from = move_get_from_square(move);
-    // Square to = move_get_to_square(move);
-
     // Switch side back first (before any checks that depend on
     // sideToMove)
     board->side_to_move = color_opposite(board->side_to_move);

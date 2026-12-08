@@ -1,5 +1,4 @@
 #include "chess/movegen/sliding_moves.h"
-
 #include "chess/board/cboard.h"
 #include "chess/core/bitboard.h"
 #include "chess/movegen/sliding_attacks.h"

@@ -29,6 +29,45 @@ def search(engine: UciEngine, command: str, depth: int, allowed: set[str] | None
             raise UciError(f"MultiPV {multipv} output incomplete: {exact!r}")
 
 
+def check_rejected_fen_preserves_position(engine: UciEngine) -> None:
+    placement = "7k/8/8/8/8/8/R7/K7"
+    cycle = "a2b2 h8g8 b2a2 g8h8"
+    position = f"position fen {placement} w - - 0 1 moves " + " ".join([cycle] * 4)
+    engine.send("debug on")
+    engine.send(position)
+    engine.send("printboard")
+    _, lines = engine.expect(lambda line: line.startswith("Zobrist Key: "), "initial board")
+    # printboard emits eight ranks, a blank line, and six state fields.
+    initial_board = lines[-15:]
+
+    for fen in (
+        "7k/8/8/8/8/8/7/K7 w - - 0 1",
+        "8k/8/8/8/8/8/8/K7 w - - 0 1",
+        "7k/8/8/8/8/8/K7 w - - 0 1",
+        "7k/8/8/8/8/8/8/K6 w - - 0 1",
+        f"{placement} w - - -1 1",
+        f"{placement} w - -\t-1 1",
+        f"{placement} w - - 0 -1",
+        f"{placement} w - - 65536 1",
+        f"{placement} w - - 0 65537",
+        f"{placement} w - - 0x0 1",
+    ):
+        engine.send(f"position fen {fen}")
+        engine.send("printboard")
+        _, lines = engine.expect(lambda line: line.startswith("Zobrist Key: "), "board after FEN")
+        if f"info string Failed to parse FEN: {fen}" not in lines:
+            raise UciError(f"invalid FEN was accepted: {fen}")
+        if lines[-15:] != initial_board:
+            raise UciError(f"invalid FEN changed the board or position key: {fen}")
+
+        # The rook endgame is an automatic draw only with the fivefold history.
+        engine.send("go depth 1")
+        _, lines = engine.expect(lambda line: line.startswith("bestmove "), "repetition search")
+        if not any(re.match(r"^info depth 1 .* score cp 0 nodes 0\b", line) for line in lines):
+            raise UciError(f"invalid FEN changed the repetition history: {fen}")
+    engine.send("debug off")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", required=True, type=Path)
@@ -38,6 +77,8 @@ def main() -> int:
     try:
         print("UCI smoke: initialize", flush=True)
         engine.initialize()
+        print("UCI smoke: rejected FEN preserves position", flush=True)
+        check_rejected_fen_preserves_position(engine)
         print("UCI smoke: fixed-depth search", flush=True)
         engine.send("position startpos moves e2e4 e7e5")
         search(engine, "go depth 2", 2)

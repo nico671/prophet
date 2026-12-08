@@ -65,9 +65,11 @@ typedef struct CBoard {
 void print_cboard(CBoard* board);
 
 /**
- * @brief Parses a FEN string into a board and computes its Zobrist key.
+ * @brief Parses a FEN string and computes its Zobrist key.
+ *
+ * Updates the output board only on success.
  */
-bool fen_string_to_cboard(const char* fen_string, CBoard* board);
+bool fen_string_to_cboard(const char* fen_string, CBoard* out_board);
 
 /**
  * @brief Converts a board to a heap-allocated FEN string.

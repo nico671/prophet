@@ -4,6 +4,7 @@
 #include "chess/board/zobrist.h"
 #include "chess/core/bitboard.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -62,38 +63,65 @@ void print_cboard(CBoard* board)
     printf("Zobrist Key: %llu\n", board->zobrist_key);
 }
 
-bool fen_string_to_cboard(const char* fen_string, CBoard* board)
+static bool parse_optional_fen_clock(const char** cursor, uint16_t minimum,
+                                     uint16_t* clock)
 {
-    *board           = (CBoard) { 0 };
-    board->ep_square = NO_SQUARE; // default no en passant
+    const char* start = *cursor;
+    while (isspace((unsigned char)*start)) {
+        ++start;
+    }
+    if (*start == '\0') {
+        *cursor = start;
+        return true;
+    }
+    if (*start < '0' || *start > '9') {
+        return false;
+    }
 
-    size_t len       = strlen(fen_string);
-    int rank         = 7;
-    int file         = 0;
-    // get piece placement
-    for (size_t i = 0; i < len && rank >= 0; i++) {
-        char ch = fen_string[i];
-        if (ch == ' ') {
-            break; // End of piece placement section
-        }
+    char* end;
+    unsigned long value = strtoul(start, &end, 10);
+    if (value < minimum || value > UINT16_MAX
+        || (*end != '\0' && !isspace((unsigned char)*end))) {
+        return false;
+    }
+    *clock = (uint16_t)value;
+    while (isspace((unsigned char)*end)) {
+        ++end;
+    }
+    *cursor = end;
+    return true;
+}
+
+bool fen_string_to_cboard(const char* fen_string, CBoard* out_board)
+{
+    CBoard parsed = { .ep_square = NO_SQUARE };
+    CBoard* board = &parsed;
+
+    int rank      = 7;
+    int file      = 0;
+    const char* p = fen_string;
+    for (; *p && *p != ' '; ++p) {
+        char ch = *p;
         if (ch == '/') {
-            rank--;
-            if (file != 8) {
-                return false; // Not enough files in this rank
+            if (file != 8 || rank == 0) {
+                return false;
             }
+            --rank;
             file = 0;
-            if (rank < 0) {
-                return false; // More ranks than expected
-            }
             continue;
         }
+        if (file == 8) {
+            return false;
+        }
         if (ch >= '1' && ch <= '8') {
-            file += (ch - '0');
+            file += ch - '0';
+            if (file > 8) {
+                return false;
+            }
             continue;
         }
         Square square_idx       = rank * 8 + file;
         Bitboard square_mask_bb = bitboard_square_mask(square_idx);
-        // TODO: ensure that we check that we're placing on an empty square?
         switch (ch) {
         case 'P':
             board->piece_bbs[WHITE][PAWN] |= square_mask_bb;
@@ -161,21 +189,13 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
 
         file++;
     }
-    if (rank < 0) {
-        return false; // More ranks than expected
-    }
-    if (file > 8) {
+    if (rank != 0 || file != 8 || *p != ' ') {
         return false;
     }
 
     board->occupancy_bbs[2]
         = board->occupancy_bbs[WHITE] | board->occupancy_bbs[BLACK];
 
-    // now parse remaining fields safely using strtok-like navigation
-    const char* p = strchr(fen_string, ' ');
-    if (!p) {
-        return false;
-    }
     ++p;
 
     // side to move
@@ -219,33 +239,25 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
     }
 
     // en passant
-    if (*p && *p != '-') {
+    if (*p == '-') {
+        ++p;
+    } else if (*p) {
         char f = *p; // file letter 'a'..'h'
         char r = *(p + 1); // rank char '1'..'8'
         if (f >= 'a' && f <= 'h' && r >= '1' && r <= '8') {
             int ep_file      = f - 'a';
             int ep_rank      = r - '1';
             board->ep_square = ep_rank * 8 + ep_file;
+            p += 2;
         } else {
             return false; // Invalid en passant square
         }
     }
-    // advance to halfmove/fullmove fields
-    p = strchr(p, ' ');
-    if (p) {
-        ++p;
-        board->half_move_clock = (uint16_t)atoi(p);
-        if (board->half_move_clock < 0) {
-            return false; // Halfmove clock cannot be negative
-        }
-        p = strchr(p, ' ');
-        if (p) {
-            ++p;
-            board->full_move_number = (uint16_t)atoi(p);
-            if (board->full_move_number < 1) {
-                return false; // Fullmove number must be at least 1
-            }
-        }
+    if ((*p != '\0' && !isspace((unsigned char)*p))
+        || !parse_optional_fen_clock(&p, 0, &board->half_move_clock)
+        || !parse_optional_fen_clock(&p, 1, &board->full_move_number)
+        || *p != '\0') {
+        return false;
     }
     // ensure exactly one white king and one black king on board
     if (bitboard_popcount(board->piece_bbs[WHITE][KING]) != 1
@@ -259,6 +271,7 @@ bool fen_string_to_cboard(const char* fen_string, CBoard* board)
     }
 
     compute_zobrist_key(board);
+    *out_board = parsed;
     return true;
 }
 

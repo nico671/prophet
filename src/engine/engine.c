@@ -129,10 +129,8 @@ void engine_stop_search(void)
 
 bool engine_set_position_fen(const char* fen)
 {
-    if (!fen) {
-        return false;
-    }
-    if (!fen_string_to_cboard(fen, &engine_state.board)) {
+    // The parser installs the board only after validation succeeds.
+    if (!fen || !fen_string_to_cboard(fen, &engine_state.board)) {
         return false;
     }
     reset_position_history();
