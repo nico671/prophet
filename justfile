@@ -221,7 +221,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     python3 -u scripts/check_config.py
-    python3 -m unittest discover -s tests
+    python3 -m unittest discover -s tests --buffer
     just nnue-kernels debug scalar
     just nnue-kernel-negative
     if [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]]; then
